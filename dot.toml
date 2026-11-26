@@ -61,38 +61,7 @@ cd /mnt/c
 description = "Sync Deadlock keybinds in WSL: pull copies the game's file into the repo, push copies the repo's file into the game"
 dir = "{{env.DOTFILES}}"
 usage = 'arg "<action>" help="pull (game → repo) or push (repo → game)"'
-run = '''
-set -eu
-game="/mnt/c/Program Files (x86)/Steam/userdata/21602665/1422450/remote/cfg/citadelkeys_personal.lst"
-repo="modules/windows/deadlock/config/citadelkeys_personal.lst"
-stamp="${XDG_STATE_HOME:-$HOME/.local/state}/deadlock-binds.sha256"
-sha() { sha256sum "$1" | cut -d' ' -f1; }
-mkdir -p "$(dirname "$stamp")"
-case "$usage_action" in
-  pull)
-    cp "$game" "$repo"
-    sha "$game" > "$stamp"
-    git diff --stat -- "$repo"
-    ;;
-  push)
-    if /mnt/c/Windows/System32/tasklist.exe /FI "IMAGENAME eq deadlock.exe" </dev/null | grep -qi deadlock.exe; then
-      echo "Deadlock is running: close it first, it rewrites the file on exit" >&2
-      exit 1
-    fi
-    if [ "$(sha "$game")" != "$(cat "$stamp" 2>/dev/null)" ] && ! cmp -s "$game" "$repo"; then
-      echo "The game changed its keybinds since the last sync: run 'dot deadlock-binds pull' first" >&2
-      exit 1
-    fi
-    cp "$repo" "$game"
-    sha "$game" > "$stamp"
-    echo "pushed $repo"
-    ;;
-  *)
-    echo "usage: dot deadlock-binds pull|push" >&2
-    exit 2
-    ;;
-esac
-'''
+run = '"{{env.DOTFILES}}/tasks/dot/deadlock-binds.sh"'
 
 ["dot:brew"]
 description = "Install the Brewfile with Brewfile.overrides.json applied; report entries that failed (--cleanup, --formulae-only, --dry-run)"
@@ -134,76 +103,7 @@ usage = '''
 arg "<tool>" help="hs or kar"
 arg "[target]" help="worktree branch or path; off restores the home-manager link; empty shows the mode"
 '''
-run = '''
-set -euo pipefail
-case "$usage_tool" in
-  hs)
-    rel=.hammerspoon
-    sub=
-    build() { :; }
-    reload() {
-      osascript -e 'tell application "Hammerspoon" to quit' >/dev/null 2>&1 || true
-      for _ in $(seq 50); do pgrep -x Hammerspoon >/dev/null || break; sleep 0.2; done
-      if pgrep -x Hammerspoon >/dev/null; then pkill -x Hammerspoon; sleep 0.5; fi
-      open -g -a Hammerspoon
-    }
-    ;;
-  kar)
-    rel=.config/karabiner/karabiner.json
-    sub=build/karabiner.json
-    build() { bun run build; }
-    reload() { launchctl kickstart -k "gui/$(id -u)/org.pqrs.service.agent.karabiner_console_user_server"; }
-    ;;
-  *) echo "unknown tool $usage_tool: use hs or kar" >&2; exit 2 ;;
-esac
-hm=$(readlink "$HOME/.local/state/home-manager/gcroots/current-home/home-files")
-live="$HOME/$rel"
-managed="$hm/$rel"
-[ -e "$managed" ] || { echo "no home-manager link at $managed" >&2; exit 1; }
-repo=$(readlink -f "$managed")
-repo=${repo%/"$sub"}
-
-relink() {
-  [ ! -e "$live" ] || [ -L "$live" ] || { echo "$live is not a symlink, leaving it alone" >&2; exit 1; }
-  ln -sfn "$1" "$live"
-  reload
-}
-
-worktree() {
-  local found
-  git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || { echo "$repo is not a git checkout (home-manager links the pinned copy from flake.lock): clone the repo and run: dot link" >&2; return 1; }
-  found=$(git -C "$repo" worktree list --porcelain | awk -v b="branch refs/heads/$1" '/^worktree /{p=substr($0,10)} $0==b{print p; exit}')
-  [ -n "$found" ] || found=$(cd "${MISE_ORIGINAL_CWD:-$PWD}" && cd "$1" 2>/dev/null && pwd) || { echo "no worktree for $1 in $repo" >&2; return 1; }
-  [ "$(git -C "$found" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" = "$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)" ] || { echo "$found is not a worktree of $repo" >&2; return 1; }
-  echo "$found"
-}
-
-case "${usage_target:-}" in
-  "")
-    current=$(readlink "$live" || true)
-    if [ "$current" = "$managed" ]; then
-      echo "home-manager: $(readlink -f "$live")"
-    elif [ -n "$current" ] && [ -e "$live" ]; then
-      echo "dev: $current"
-    else
-      echo "dev: ${current:-$live} is not usable, run: dot dev $usage_tool off" >&2
-      exit 1
-    fi
-    ;;
-  off)
-    relink "$managed"
-    echo "$usage_tool: home-manager ($(readlink -f "$live"))"
-    ;;
-  *)
-    tree=$(worktree "$usage_target")
-    (cd "$tree" && build >/dev/null)
-    dest=$tree${sub:+/$sub}
-    [ -e "$dest" ] || { echo "no $dest" >&2; exit 1; }
-    relink "$dest"
-    echo "$usage_tool: dev ($dest)"
-    ;;
-esac
-'''
+run = '"{{env.DOTFILES}}/tasks/dot/dev.sh"'
 
 ["dot:btt-gestures"]
 description = "Sync trackpad gestures from YAML to BetterTouchTool via REST API"
@@ -222,113 +122,15 @@ run = 'bun run "$HOME/.dotfiles/packages/dump-packages/src/cli.ts"'
 
 ["dot:bootstrap-age-key"]
 description = "Restore sops age key from 1Password (run once on new machine)"
-run = '''
-set -euo pipefail
-KEY_DIR="$HOME/.config/sops/age"
-KEY_FILE="$KEY_DIR/keys.txt"
-if [ -f "$KEY_FILE" ]; then
-    echo "Age key already exists at $KEY_FILE, skipping."
-else
-    mkdir -p "$KEY_DIR"
-    tmp="$(mktemp "$KEY_DIR/keys.XXXXXX")"
-    trap 'rm -f "$tmp"' EXIT
-    /opt/homebrew/bin/op read 'op://Private/sops-age-key/private key' > "$tmp"
-    chmod 600 "$tmp"
-    mv "$tmp" "$KEY_FILE"
-    echo "Age key restored to $KEY_FILE"
-fi
-'''
+run = '"{{env.DOTFILES}}/tasks/dot/bootstrap-age-key.sh"'
 
 ["dot:sops-bootstrap"]
 description = "Force-reload sops-nix LaunchAgent on darwin and wait for it to decrypt (workaround for Mic92/sops-nix#910)"
-run = '''
-set -euo pipefail
-
-if [ "$(uname -s)" != "Darwin" ]; then
-    echo "dot:sops-bootstrap is darwin-only — skipping on $(uname -s)"
-    exit 0
-fi
-
-PLIST="$HOME/Library/LaunchAgents/org.nix-community.home.sops-nix.plist"
-LABEL="org.nix-community.home.sops-nix"
-
-if [ ! -f "$HOME/.config/sops/age/keys.txt" ] || [ ! -f "$PLIST" ]; then
-    echo "dot:sops-bootstrap: no age key or sops-nix plist yet — skipping"
-    exit 0
-fi
-
-# Bootout silently if loaded (returns 3 if not loaded — that is fine and expected on first install).
-launchctl bootout "gui/$UID/$LABEL" 2>/dev/null || true
-
-# Bootstrap with explicit plist path. First call after a fresh switch sometimes fails with
-# `Bootstrap failed: 5: Input/output error` due to sops-nix#910 — the bootout above clears
-# the half-loaded state so this call succeeds.
-launchctl bootstrap "gui/$UID" "$PLIST"
-
-# RunAtLoad fires automatically on bootstrap but kickstart is a defensive nudge in case
-# launchd debounced it (e.g. when plist hash matched a previously-loaded version).
-launchctl kickstart -k "gui/$UID/$LABEL"
-sleep 1
-
-for _ in $(seq 1 60); do
-    state="$(launchctl print "gui/$UID/$LABEL" 2>/dev/null || true)"
-    if printf '%s' "$state" | grep -q 'state = not running'; then
-        if printf '%s' "$state" | grep -q 'last exit code = 0'; then
-            echo "sops-nix decrypted secrets under ~/.config/sops-nix/secrets/."
-            exit 0
-        fi
-        echo "!! sops-nix agent exited with an error — see: launchctl print gui/$UID/$LABEL"
-        exit 1
-    fi
-    sleep 0.5
-done
-echo "!! sops-nix agent still running after 30s — check: launchctl print gui/$UID/$LABEL"
-exit 1
-'''
+run = '"{{env.DOTFILES}}/tasks/dot/sops-bootstrap.sh"'
 
 ["dot:bootstrap-ssh"]
 description = "Wire ~/.ssh/config to 1Password SSH Agent (run once on new machine)"
-run = '''
-set -euo pipefail
-
-AGENT_SOCK="$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
-SSH_DIR="$HOME/.ssh"
-SSH_CONFIG="$SSH_DIR/config"
-MARKER="# managed-by: dot:bootstrap-ssh"
-
-if [ ! -S "$AGENT_SOCK" ]; then
-    echo "!! 1Password SSH Agent socket not found at:"
-    echo "   $AGENT_SOCK"
-    echo
-    echo "Open 1Password.app → Settings → Developer → enable 'Use the SSH agent',"
-    echo "then re-run: mise run dot:bootstrap-ssh"
-    exit 1
-fi
-
-mkdir -p "$SSH_DIR"
-chmod 700 "$SSH_DIR"
-
-if [ -f "$SSH_CONFIG" ] && grep -qF "$MARKER" "$SSH_CONFIG"; then
-    echo "~/.ssh/config already wired to 1Password SSH Agent, skipping."
-else
-    touch "$SSH_CONFIG"
-    chmod 600 "$SSH_CONFIG"
-    {
-        echo ""
-        echo "$MARKER"
-        echo "Host *"
-        echo "  IdentityAgent \"$AGENT_SOCK\""
-    } >> "$SSH_CONFIG"
-    echo "Appended 1Password SSH Agent IdentityAgent block to $SSH_CONFIG"
-fi
-
-echo
-echo "Keys visible via 1Password SSH Agent:"
-SSH_AUTH_SOCK="$AGENT_SOCK" ssh-add -l || {
-    echo "!! ssh-add -l failed. Make sure 1Password is unlocked and at least one SSH key item exists."
-    exit 1
-}
-'''
+run = '"{{env.DOTFILES}}/tasks/dot/bootstrap-ssh.sh"'
 
 ["dot:reauth-homelab-onedrive"]
 description = "Authorize OneDrive in a browser and install the rclone token on lasthaze-homelab (--local PATH keeps it on this Mac)"

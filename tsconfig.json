@@ -10,6 +10,6 @@
     "skipLibCheck": true,
     "types": ["bun", "node"]
   },
-  "include": ["modules/**/*.ts"],
+  "include": ["modules/**/*.ts", "tasks/**/*.ts"],
   "exclude": ["**/node_modules", "modules/home/karabiner", "modules/home/vscode/theme"]
 }

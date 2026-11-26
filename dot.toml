@@ -134,4 +134,5 @@ run = '"{{env.DOTFILES}}/tasks/dot/bootstrap-ssh.sh"'
 
 ["dot:reauth-homelab-onedrive"]
 description = "Authorize OneDrive in a browser and install the rclone token on lasthaze-homelab (--local PATH keeps it on this Mac)"
-run = 'python3 "$HOME/.dotfiles/modules/home/rclone/onedrive-authorize.py"'
+dir = "{{env.DOTFILES}}"
+run = '"{{env.DOTFILES}}/tasks/dot/reauth-homelab-onedrive.ts"'

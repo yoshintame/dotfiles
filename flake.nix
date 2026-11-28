@@ -60,6 +60,14 @@
       inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
+    nix-link = {
+      url = "git+file:///Users/yoshintame/Development/yoshintame/nix-link";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+      inputs.flake-parts.follows = "flake-parts";
+      inputs.treefmt-nix.follows = "treefmt-nix";
+    };
+
     karabiner-config = {
       url = "github:yoshintame/karabiner-config/358cdc72d1190016cdea9c2dd16bac654edc4253";
       flake = false;

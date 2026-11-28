@@ -18,7 +18,7 @@
     };
 
     sharedModules = [
-      ../lib/nix-link.nix
+      inputs.nix-link.homeManagerModules.default
       {
         nixLink.roots = {
           dotfiles.live = flakeRoot;

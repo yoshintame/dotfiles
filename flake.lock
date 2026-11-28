@@ -222,6 +222,22 @@
       "locked": {
         "lastModified": 1767039857,
         "narHash": "sha256-vNpUSpF5Nuw8xvDLj2KCwwksIbjua2LZCqhV1LNRDns=",
+        "owner": "NixOS",
+        "repo": "flake-compat",
+        "rev": "5edf11c44bc78a0d334f6334cdaf7d60d732daab",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "flake-compat",
+        "type": "github"
+      }
+    },
+    "flake-compat_5": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1767039857,
+        "narHash": "sha256-vNpUSpF5Nuw8xvDLj2KCwwksIbjua2LZCqhV1LNRDns=",
         "owner": "edolstra",
         "repo": "flake-compat",
         "rev": "5edf11c44bc78a0d334f6334cdaf7d60d732daab",
@@ -337,6 +353,28 @@
     "git-hooks_2": {
       "inputs": {
         "flake-compat": "flake-compat_3",
+        "nixpkgs": [
+          "nix-link",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1791909798,
+        "narHash": "sha256-VAhpCOmrun/KXimYfR8NM88bciKCui7CqHHhThSzgag=",
+        "owner": "cachix",
+        "repo": "git-hooks.nix",
+        "rev": "1ba1dbfe28738c9a71c266be6efa5b89e75491a9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cachix",
+        "repo": "git-hooks.nix",
+        "type": "github"
+      }
+    },
+    "git-hooks_3": {
+      "inputs": {
+        "flake-compat": "flake-compat_4",
         "nixpkgs": [
           "nix-stencil",
           "nixpkgs"
@@ -486,12 +524,42 @@
         "type": "github"
       }
     },
-    "nix-stencil": {
+    "nix-link": {
       "inputs": {
         "flake-parts": [
           "flake-parts"
         ],
         "git-hooks": "git-hooks_2",
+        "home-manager": [
+          "home-manager"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "treefmt-nix": [
+          "treefmt-nix"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795833510,
+        "narHash": "sha256-c6DPDvhL2czjMbJ9tJOGvJDk6XouNc8eoz8rAoqQ24Y=",
+        "ref": "refs/heads/main",
+        "rev": "af31a848e33339c2a1f0e22e87faf7ea254573c3",
+        "revCount": 3,
+        "type": "git",
+        "url": "file:///Users/yoshintame/Development/yoshintame/nix-link"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///Users/yoshintame/Development/yoshintame/nix-link"
+      }
+    },
+    "nix-stencil": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "git-hooks": "git-hooks_3",
         "home-manager": [
           "home-manager"
         ],
@@ -542,7 +610,7 @@
     },
     "nixos-wsl": {
       "inputs": {
-        "flake-compat": "flake-compat_4",
+        "flake-compat": "flake-compat_5",
         "nixpkgs": [
           "nixpkgs"
         ]
@@ -729,6 +797,7 @@
         "homelab": "homelab",
         "karabiner-config": "karabiner-config",
         "nix-darwin": "nix-darwin",
+        "nix-link": "nix-link",
         "nix-stencil": "nix-stencil",
         "nix-win": "nix-win",
         "nixos-wsl": "nixos-wsl",

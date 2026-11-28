@@ -1,6 +1,6 @@
 # dotfiles
 
-Personal macOS / NixOS configuration managed declaratively via Nix (`nix-darwin` + `home-manager` on flake-parts), with live config symlinks via [nix-link](lib/nix-link.nix) and encrypted secrets via [SOPS](https://github.com/getsops/sops) + age.
+Personal macOS / NixOS configuration managed declaratively via Nix (`nix-darwin` + `home-manager` on flake-parts), with live config symlinks via [nix-link](https://github.com/yoshintame/nix-link) and encrypted secrets via [SOPS](https://github.com/getsops/sops) + age.
 
 ## Installation
 

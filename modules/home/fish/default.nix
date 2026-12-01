@@ -55,6 +55,7 @@ myLib.mkModule config "fish" {
     grc
     fd
     ripgrep
+    pandoc
   ];
 
   nixLink.links = {

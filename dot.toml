@@ -152,7 +152,7 @@ case "$usage_tool" in
     rel=.config/karabiner/karabiner.json
     sub=build/karabiner.json
     build() { bun run build; }
-    reload() { launchctl kickstart -k "gui/$(id -u)/org.pqrs.service.agent.karabiner_console_user_server"; }
+    reload() { launchctl kickstart -k "gui/$(id -u)/org.pqrs.service.agent.Karabiner-Console-User-Server-v3"; }
     ;;
   *) echo "unknown tool $usage_tool: use hs or kar" >&2; exit 2 ;;
 esac

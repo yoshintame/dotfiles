@@ -71,7 +71,7 @@
     };
 
     agent-harness = {
-      url = "github:yoshintame/agent-harness/88231be6d9d1cf0a8aa38cc74f0d56f2d3d43117";
+      url = "github:yoshintame/agent-harness/03478d4211998e2b845ac7bf307d489c8302c6e9";
       flake = false;
     };
 

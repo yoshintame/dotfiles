@@ -3,17 +3,17 @@
     "agent-harness": {
       "flake": false,
       "locked": {
-        "lastModified": 1795677846,
-        "narHash": "sha256-kAKAvcRGnOh71X8fkOUGtcWcrg1u+VpKbkkVGPrldVo=",
+        "lastModified": 1796214454,
+        "narHash": "sha256-KQlIGbFLa+4Dq7QS8VIeO+0crfWkT1wt7H+WKfalAYQ=",
         "owner": "yoshintame",
         "repo": "agent-harness",
-        "rev": "88231be6d9d1cf0a8aa38cc74f0d56f2d3d43117",
+        "rev": "03478d4211998e2b845ac7bf307d489c8302c6e9",
         "type": "github"
       },
       "original": {
         "owner": "yoshintame",
         "repo": "agent-harness",
-        "rev": "88231be6d9d1cf0a8aa38cc74f0d56f2d3d43117",
+        "rev": "03478d4211998e2b845ac7bf307d489c8302c6e9",
         "type": "github"
       }
     },

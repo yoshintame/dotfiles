@@ -68,3 +68,5 @@ bindings:
   textPolish: cmd alt ctrl shift u
   textTranslate: cmd alt ctrl shift t
   textSearch: cmd alt ctrl shift g
+
+  quoteToInput: cmd alt ctrl shift i

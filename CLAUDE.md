@@ -43,7 +43,7 @@
 
 Восстановить project deployment: `apm install --frozen`; проверить: `apm audit --ci --no-policy`. Каталоги `.claude/skills/`, `.agents/skills/` и `apm_modules/` сгенерированы и в Git не попадают. Глобальные mutating-команды запускаются через `mise run dot:apm`, чтобы сохранить lock в agent-harness и восстановить Home Manager-ссылку.
 
-Смена пакета, который поставляет скил с тем же именем, требует полного `mise run dot:apm install`, а не scoped `apm update <pkg>`: scoped update удаляет файлы старого провайдера, но не разворачивает ранее затенённый новый, и скил молча пропадает до полного install. Глобальный `apm audit` на этом наборе зависает, а `apm outdated` для range-зависимости показывает `unknown` — глобальный слой проверяй через `update --dry-run` и дифф lock.
+Новый релиз пакета подтягивает только `mise run dot:apm update -g -y <owner>/<repo>`: `install` разворачивает то, что записано в lock, и новую версию не видит. Смена пакета, который поставляет скил с тем же именем, требует полного `mise run dot:apm install`, а не scoped `apm update <pkg>`: scoped update удаляет файлы старого провайдера, но не разворачивает ранее затенённый новый, и скил молча пропадает до полного install. Глобальный `apm audit` на этом наборе зависает, а `apm outdated` для range-зависимости показывает `unknown` — глобальный слой проверяй через `update --dry-run` и дифф lock.
 
 Глобальные MCP-серверы Claude Code и Codex объявлены в том же глобальном `apm.yml` (`dependencies.mcp`) и применяются `mise run dot:mcp`, который подаёт секреты из SOPS только в env install. Устройство и грабли — заметка `mcp-secrets-delivery` в vault.
 

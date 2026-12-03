@@ -66,7 +66,7 @@
     };
 
     hammerspoon-config = {
-      url = "github:yoshintame/hammerspoon-config/e93726e8be4c42c086eed4eead4f45cfb82a7fe7";
+      url = "github:yoshintame/hammerspoon-config/5dc28d48d2b0cf8f6754088d3cb63f58a3bdda86";
       flake = false;
     };
 

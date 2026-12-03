@@ -61,7 +61,7 @@
     };
 
     karabiner-config = {
-      url = "github:yoshintame/karabiner-config/ba41ec8aa295d6fe9a71d19c40ca69c5d3b8c9b3";
+      url = "github:yoshintame/karabiner-config/358cdc72d1190016cdea9c2dd16bac654edc4253";
       flake = false;
     };
 

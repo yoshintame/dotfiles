@@ -69,4 +69,6 @@ bindings:
   textTranslate: cmd alt ctrl shift t
   textSearch: cmd alt ctrl shift g
 
+  # Quote selection into chat input — caught by Hammerspoon quote-reply,
+  # fired by Karabiner Hyper+V (on release after drag-select) and Hyper+S+V (on release, existing selection)
   quoteToInput: cmd alt ctrl shift i

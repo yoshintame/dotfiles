@@ -1,5 +1,7 @@
 {
   config,
+  lib,
+  pkgs,
   myLib,
   ...
 }:
@@ -9,8 +11,73 @@ let
     inherit path;
   };
   glob = path: harness path // { glob = true; };
+
+  heavy =
+    let
+      version = "0.1.2";
+      targets = {
+        aarch64-darwin = {
+          triple = "aarch64-apple-darwin";
+          hash = "sha256-xSjHLkklK1646nY2LguTJxAzKxai0CYh/PnadG99Nec=";
+        };
+        x86_64-darwin = {
+          triple = "x86_64-apple-darwin";
+          hash = "sha256-rGGdTgvN5J0REHYbUhdJHi9PRrhz41FpNuNIt+kL6w0=";
+        };
+      };
+      inherit (pkgs.stdenv.hostPlatform) system;
+      target = targets.${system};
+    in
+    lib.optional (targets ? ${system}) (
+      pkgs.stdenvNoCC.mkDerivation {
+        pname = "heavy";
+        inherit version;
+        src = pkgs.fetchurl {
+          url = "https://github.com/mokevnin/heavy/releases/download/v${version}/heavy-${target.triple}.tar.xz";
+          inherit (target) hash;
+        };
+        installPhase = ''
+          install -Dm755 heavy $out/bin/heavy
+        '';
+        meta.platforms = builtins.attrNames targets;
+      }
+    );
+
+  shellPrefix =
+    let
+      inherit (config.lib.nixLink.rootPaths "agent-harness") live pinned;
+      scripts = map (base: lib.escapeShellArg "${base}/claude/hooks/heavy-shell-prefix.sh") (
+        lib.filter (base: base != null) [
+          live
+          pinned
+        ]
+      );
+    in
+    pkgs.writeScript "claude-shell-prefix" ''
+      #!/bin/sh
+      for p in ${lib.concatStringsSep " " scripts}; do
+        [ -x "$p" ] && exec "$p" "$@"
+      done
+      [ "$#" -eq 1 ] || exec "$@"
+      case $1 in
+        *' && pwd -P >| '*) ;;
+        *) exec /bin/sh -c "$1" ;;
+      esac
+      a=zsh b=bash
+      case ''${SHELL-} in *bash*) a=bash b=zsh ;; esac
+      for c in "''${CLAUDE_CODE_SHELL-}" "''${SHELL-}" "$(command -v $a)" /bin/$a /usr/bin/$a /usr/local/bin/$a /opt/homebrew/bin/$a /bin/$b /usr/bin/$b /usr/local/bin/$b /opt/homebrew/bin/$b "$(command -v $b)"; do
+        case $c in
+          /*bash* | /*zsh*) [ -x "$c" ] && exec "$c" -c "$1" ;;
+        esac
+      done
+      exec /bin/bash -c "$1"
+    '';
 in
 myLib.mkModule config "agent-harness" {
+  home.packages = heavy;
+
+  home.file.".claude/shell-prefix".source = shellPrefix;
+
   nixLink.links = {
     "~/.codex/AGENTS.md" = harness "codex/instructions/AGENTS.md";
     "~/Development/CLAUDE.md" = harness "claude/instructions/dev-profile.md";

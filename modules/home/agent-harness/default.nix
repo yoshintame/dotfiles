@@ -1,5 +1,7 @@
 {
   config,
+  lib,
+  pkgs,
   myLib,
   ...
 }:
@@ -9,8 +11,41 @@ let
     inherit path;
   };
   glob = path: harness path // { glob = true; };
+
+  heavy =
+    let
+      version = "0.1.2";
+      targets = {
+        aarch64-darwin = {
+          triple = "aarch64-apple-darwin";
+          hash = "sha256-xSjHLkklK1646nY2LguTJxAzKxai0CYh/PnadG99Nec=";
+        };
+        x86_64-darwin = {
+          triple = "x86_64-apple-darwin";
+          hash = "sha256-rGGdTgvN5J0REHYbUhdJHi9PRrhz41FpNuNIt+kL6w0=";
+        };
+      };
+      inherit (pkgs.stdenv.hostPlatform) system;
+      target = targets.${system};
+    in
+    lib.optional (targets ? ${system}) (
+      pkgs.stdenvNoCC.mkDerivation {
+        pname = "heavy";
+        inherit version;
+        src = pkgs.fetchurl {
+          url = "https://github.com/mokevnin/heavy/releases/download/v${version}/heavy-${target.triple}.tar.xz";
+          inherit (target) hash;
+        };
+        installPhase = ''
+          install -Dm755 heavy $out/bin/heavy
+        '';
+        meta.platforms = builtins.attrNames targets;
+      }
+    );
 in
 myLib.mkModule config "agent-harness" {
+  home.packages = heavy;
+
   nixLink.links = {
     "~/.codex/AGENTS.md" = harness "codex/instructions/AGENTS.md";
     "~/Development/CLAUDE.md" = harness "claude/instructions/dev-profile.md";

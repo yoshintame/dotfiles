@@ -45,21 +45,26 @@ let
 
   under = base: path: if path == "" then base else "${base}/${path}";
 
-  rootLive =
-    name: root:
-    if root.live != null then
-      root.live
-    else if cfg.liveBase != null then
-      "${cfg.liveBase}/${name}"
-    else
-      null;
+  rootPaths =
+    name:
+    let
+      root = cfg.roots.${name} or (throw "nixLink: unknown root '${name}'");
+    in
+    {
+      live =
+        if root.live != null then
+          root.live
+        else if cfg.liveBase != null then
+          "${cfg.liveBase}/${name}"
+        else
+          null;
+      pinned = if root.pinned == null then null else "${root.pinned}";
+    };
 
   resolveRoot =
     name:
     let
-      root = cfg.roots.${name} or (throw "nixLink: unknown root '${name}'");
-      live = rootLive name root;
-      pinned = if root.pinned == null then null else "${root.pinned}";
+      inherit (rootPaths name) live pinned;
     in
     if live != null && (pinned == null || builtins.pathExists live) then
       {
@@ -174,7 +179,10 @@ in
       default = [ ];
     };
   };
-  config = lib.mkIf cfg.enable {
-    home.file = lib.mkMerge (lib.mapAttrsToList linkFiles cfg.links);
-  };
+  config = lib.mkMerge [
+    { lib.nixLink = { inherit rootPaths; }; }
+    (lib.mkIf cfg.enable {
+      home.file = lib.mkMerge (lib.mapAttrsToList linkFiles cfg.links);
+    })
+  ];
 }

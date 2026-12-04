@@ -1,38 +1,27 @@
 {
   config,
+  lib,
   pkgs,
+  inputs,
   hostFacts,
   myLib,
   ...
 }:
 let
-  hooksDir = "${hostFacts.sharedEnv.AGENT_HARNESS}/shared/hooks";
+  live = hostFacts.sharedEnv.AGENT_HARNESS;
+  pinned = "${inputs.agent-harness}";
+  harness =
+    if builtins.pathExists "${live}/codex/hooks.toml" then
+      live
+    else
+      lib.warn "codex-hooks: no codex/hooks.toml in ${live}, using the pinned agent-harness" pinned;
 
-  command =
-    name: extra:
-    {
-      type = "command";
-      command = "${hooksDir}/${name}";
-    }
-    // extra;
+  withHarness = hook: hook // { command = "${harness}/${hook.command}"; };
 
   requirements = {
-    hooks = {
-      UserPromptSubmit = [
-        { hooks = [ (command "session-title.sh" { timeout = 15; }) ]; }
-      ];
-      PreToolUse = [
-        {
-          matcher = "^Bash$";
-          hooks = map (name: command name { }) [
-            "tool-steering.sh"
-            "commit-attribution-guard.sh"
-            "restic-lock-guard.sh"
-            "git-clone-layout.sh"
-          ];
-        }
-      ];
-    };
+    hooks = lib.mapAttrs (
+      _: map (group: group // { hooks = map withHarness group.hooks; })
+    ) (lib.importTOML "${harness}/codex/hooks.toml").hooks;
   };
 in
 myLib.mkModule config "codex-hooks" {

@@ -140,18 +140,23 @@ case "$usage_tool" in
   hs)
     rel=.hammerspoon
     sub=
+    agent="gui/$(id -u)/org.nix-community.home.hammerspoon"
     build() { :; }
+    precheck() { launchctl print "$agent" >/dev/null 2>&1 || { echo "no launchd agent $agent, run: dot rebuild" >&2; exit 1; }; }
     reload() {
-      osascript -e 'tell application "Hammerspoon" to quit' >/dev/null 2>&1 || true
-      for _ in $(seq 50); do pgrep -x Hammerspoon >/dev/null || break; sleep 0.2; done
-      if pgrep -x Hammerspoon >/dev/null; then pkill -x Hammerspoon; sleep 0.5; fi
-      open -g -a Hammerspoon
+      if pgrep -x Hammerspoon >/dev/null; then
+        osascript -e 'tell application "Hammerspoon" to quit' >/dev/null 2>&1 || true
+        for _ in $(seq 50); do pgrep -x Hammerspoon >/dev/null || break; sleep 0.2; done
+        if pgrep -x Hammerspoon >/dev/null; then pkill -x Hammerspoon; sleep 0.5; fi
+      fi
+      launchctl kickstart -k "$agent"
     }
     ;;
   kar)
     rel=.config/karabiner/karabiner.json
     sub=build/karabiner.json
     build() { bun run build; }
+    precheck() { :; }
     reload() { launchctl kickstart -k "gui/$(id -u)/org.pqrs.service.agent.Karabiner-Console-User-Server-v3"; }
     ;;
   *) echo "unknown tool $usage_tool: use hs or kar" >&2; exit 2 ;;
@@ -165,6 +170,7 @@ repo=${repo%/"$sub"}
 
 relink() {
   [ ! -e "$live" ] || [ -L "$live" ] || { echo "$live is not a symlink, leaving it alone" >&2; exit 1; }
+  precheck
   ln -sfn "$1" "$live"
   reload
 }

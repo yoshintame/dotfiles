@@ -7,6 +7,16 @@
 myLib.mkModule config "hammerspoon" {
   nixLink.links."~/.hammerspoon".root = "hammerspoon-config";
 
+  launchd.agents.hammerspoon = {
+    enable = true;
+    config = {
+      ProgramArguments = [ "/Applications/Hammerspoon.app/Contents/MacOS/Hammerspoon" ];
+      RunAtLoad = true;
+      ProcessType = "Interactive";
+      LimitLoadToSessionType = "Aqua";
+    };
+  };
+
   stencil.files."~/.local/share/hammerspoon/site/private.lua" = {
     template = ./private.lua.tmpl;
     sopsFile = ./secrets.yaml;

@@ -305,7 +305,7 @@ of the Obsidian vault (projects/mbp-clean-reinstall/knowledge/mbp-reinstall-runb
 
   1. Accessibility and Input Monitoring: Karabiner, Hammerspoon, AeroSpace
   2. Full Disk Access for restic
-  3. Login Items: Karabiner, Hammerspoon, AeroSpace
+  3. Login Items: Karabiner, AeroSpace
   4. tailscale up, restic restore and identities
 
 These cannot be automated without MDM.

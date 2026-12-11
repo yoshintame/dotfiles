@@ -157,11 +157,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793553539,
-        "narHash": "sha256-AsFjoC0TWYUl1/dOazn8CsRvyqcjD4q3dBF8FAP06Lk=",
+        "lastModified": 1796984286,
+        "narHash": "sha256-tnFoOHfxsZ8WE2Z6f5/WAgCVT1SXW12N55Aya2FoqJg=",
         "ref": "refs/heads/main",
-        "rev": "b069fbe017b09df0f2d9c7af68dc33b9f2b0929d",
-        "revCount": 13,
+        "rev": "6701b6e26a6e41a9d84de021698c87603de3c9a1",
+        "revCount": 17,
         "type": "git",
         "url": "ssh://git@github.com/yoshintame/lasthaze-edge"
       },

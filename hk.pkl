@@ -33,7 +33,7 @@ steps {
     profiles = List("slow")
   }
   ["shellcheck"] {
-    glob = List("bootstrap.sh", "tests/tart/*.sh")
+    glob = List("bootstrap.sh", "tests/tart/*.sh", "tasks/dot/*.sh")
     check = "shellcheck --severity=warning {{ files }}"
   }
 }

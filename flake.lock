@@ -1,18 +1,23 @@
 {
   "nodes": {
     "agent-harness": {
+      "inputs": {
+        "nix-link": [
+          "nix-link"
+        ]
+      },
       "locked": {
-        "lastModified": 1797158420,
-        "narHash": "sha256-vHR8dkbrJbvgMR24qyCWuuUScbAdtuIRSQRj4nd4i0A=",
+        "lastModified": 1797171219,
+        "narHash": "sha256-/evwbkP7v77GjaLlNNjIxAZ39sxwQKevKtysPcCbwsw=",
         "owner": "yoshintame",
         "repo": "agent-harness",
-        "rev": "6a498c146d99ff76c97902f05dfb3cc9bfed996b",
+        "rev": "be7477ea3af38dcc1f7f93d1a5738c8840c49e59",
         "type": "github"
       },
       "original": {
         "owner": "yoshintame",
         "repo": "agent-harness",
-        "rev": "6a498c146d99ff76c97902f05dfb3cc9bfed996b",
+        "rev": "be7477ea3af38dcc1f7f93d1a5738c8840c49e59",
         "type": "github"
       }
     },

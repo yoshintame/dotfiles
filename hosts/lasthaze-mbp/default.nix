@@ -22,6 +22,10 @@ let
     "@admin"
     hostFacts.username
   ];
+  devProfile = {
+    root = "agent-harness";
+    path = "claude/instructions/dev-profile.md";
+  };
 in
 {
   imports = [ ./manifest.nix ];
@@ -100,69 +104,77 @@ in
     useUserPackages = true;
     backupFileExtension = "bkp";
 
-    users.${hostFacts.username} = {
-      my.resticprofile.monitor = edgeFacts.monitor;
-      my.resticprofile.hub = homelabFacts.resticHub;
-      my.mac-metrics = {
-        host = "lasthaze-mbp";
-        inherit (homelabFacts) prometheus;
-      };
-      programs.bash.enable = true;
-      programs.bash.historyFile = "${hostFacts.homeDir}/.local/state/bash/history";
-      home.activation.xdgHistoryDirs = {
-        after = [ "writeBoundary" ];
-        before = [ ];
-        data = ''
-          /bin/mkdir -p -m 700 "${hostFacts.homeDir}/.local/state/bash" "${hostFacts.homeDir}/.local/state/less"
+    users.${hostFacts.username} =
+      { config, ... }:
+      {
+        my.resticprofile.monitor = edgeFacts.monitor;
+        my.resticprofile.hub = homelabFacts.resticHub;
+        my.mac-metrics = {
+          host = "lasthaze-mbp";
+          inherit (homelabFacts) prometheus;
+        };
+        programs.bash.enable = true;
+        programs.bash.historyFile = "${hostFacts.homeDir}/.local/state/bash/history";
+        home.activation.xdgHistoryDirs = {
+          after = [ "writeBoundary" ];
+          before = [ ];
+          data = ''
+            /bin/mkdir -p -m 700 "${hostFacts.homeDir}/.local/state/bash" "${hostFacts.homeDir}/.local/state/less"
+          '';
+        };
+        programs.zsh.enable = true;
+        programs.zsh.envExtra = ''
+          autoload -Uz add-zsh-hook
+          _vtb_tz() {
+            local tz
+            tz=$(command git config --get vtb.tz 2>/dev/null)
+            if [ -n "$tz" ]; then export TZ=$tz; else unset TZ; fi
+          }
+          add-zsh-hook chpwd _vtb_tz
+          _vtb_tz
         '';
-      };
-      programs.zsh.enable = true;
-      programs.zsh.envExtra = ''
-        autoload -Uz add-zsh-hook
-        _vtb_tz() {
-          local tz
-          tz=$(command git config --get vtb.tz 2>/dev/null)
-          if [ -n "$tz" ]; then export TZ=$tz; else unset TZ; fi
-        }
-        add-zsh-hook chpwd _vtb_tz
-        _vtb_tz
-      '';
 
-      home.sessionPath = hostFacts.sharedPath;
+        home.sessionPath = hostFacts.sharedPath;
 
-      home.sessionVariables = hostFacts.sharedEnv;
+        home.sessionVariables = hostFacts.sharedEnv;
 
-      home.stateVersion = "25.05";
-      home.username = hostFacts.username;
-      home.homeDirectory = hostFacts.homeDir;
+        agentHarness.checkout = hostFacts.sharedEnv.AGENT_HARNESS;
 
-      targets.darwin.currentHostDefaults."com.apple.ImageCapture" = {
-        disableHotPlug = true;
-      };
+        home.stateVersion = "25.05";
+        home.username = hostFacts.username;
+        home.homeDirectory = hostFacts.homeDir;
 
-      nixLink = {
-        enable = true;
-        liveBase = "${hostFacts.homeDir}/Development/yoshintame";
-        roots.agent-harness.live = hostFacts.sharedEnv.AGENT_HARNESS;
-        defaults = {
-          link = {
-            relink = true;
-            create = true;
-            force = true;
-          };
-          clean = {
-            recursive = true;
-          };
+        targets.darwin.currentHostDefaults."com.apple.ImageCapture" = {
+          disableHotPlug = true;
         };
-        clean = [
-          "~/.dotfiles"
-          "~/.config"
-        ];
 
-        links = {
-          "~/.config/packages" = "hosts/lasthaze-mbp/packages";
+        nixLink = {
+          enable = true;
+          liveBase = "${hostFacts.homeDir}/Development/yoshintame";
+          defaults = {
+            link = {
+              relink = true;
+              create = true;
+              force = true;
+            };
+            clean = {
+              recursive = true;
+            };
+          };
+          clean = [
+            "~/.dotfiles"
+            "~/.config"
+          ];
+
+          links = lib.mkMerge [
+            { "~/.config/packages" = "hosts/lasthaze-mbp/packages"; }
+            (lib.mkIf config.agentHarness.claude.enable {
+              "~/Development/CLAUDE.md" = devProfile;
+              "~/.local/share/worktrees/CLAUDE.md" = devProfile;
+              "~/.paseo/worktrees/CLAUDE.md" = devProfile;
+            })
+          ];
         };
       };
-    };
   };
 }

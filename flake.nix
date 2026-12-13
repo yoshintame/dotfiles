@@ -78,7 +78,10 @@
       flake = false;
     };
 
-    agent-harness.url = "github:yoshintame/agent-harness/6a498c146d99ff76c97902f05dfb3cc9bfed996b";
+    agent-harness = {
+      url = "github:yoshintame/agent-harness/be7477ea3af38dcc1f7f93d1a5738c8840c49e59";
+      inputs.nix-link.follows = "nix-link";
+    };
 
     homelab = {
       url = "git+ssh://git@github.com/yoshintame/lasthaze-homelab";

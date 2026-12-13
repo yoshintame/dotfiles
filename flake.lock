@@ -402,17 +402,17 @@
     "hammerspoon-config": {
       "flake": false,
       "locked": {
-        "lastModified": 1796434958,
-        "narHash": "sha256-H3SFGBk16mmiPCWEWa/Kb8/7qxzWxGD7d2jZFEiLRQE=",
+        "lastModified": 1797178269,
+        "narHash": "sha256-RFD0X/BWcMRD8NGb6wYW1mGCl0ncDDR+MyUT+/7C0d8=",
         "owner": "yoshintame",
         "repo": "hammerspoon-config",
-        "rev": "0f28492835743582cd0222cc5377d9d77aa56b77",
+        "rev": "16f7b000c7d58c816dee982f56f533a7db25e80e",
         "type": "github"
       },
       "original": {
         "owner": "yoshintame",
         "repo": "hammerspoon-config",
-        "rev": "0f28492835743582cd0222cc5377d9d77aa56b77",
+        "rev": "16f7b000c7d58c816dee982f56f533a7db25e80e",
         "type": "github"
       }
     },

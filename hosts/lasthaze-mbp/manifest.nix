@@ -12,10 +12,14 @@
     "codex"
   ];
 
+  home-manager.users.yoshintame.agentHarness = myLib.enableList [
+    "claude"
+    "codex"
+    "telemetry"
+  ];
+
   home-manager.users.yoshintame.my = myLib.enableList [
     "aerospace"
-    "agent-harness"
-    "agent-telemetry"
     "apm"
     "app-state"
     "atuin"

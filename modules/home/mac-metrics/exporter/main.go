@@ -89,10 +89,12 @@ type exporter struct {
 	graduated     map[key]bool
 	appTotals     map[key]*counters
 	browserTotals map[key]*counters
+	claude        *claudeCollector
 }
 
-func newExporter() *exporter {
+func newExporter(claude *claudeCollector) *exporter {
 	return &exporter{
+		claude:        claude,
 		previous:      map[int]usage{},
 		sinceTicks:    math.MaxUint64,
 		lastSeen:      map[key]int{},
@@ -315,6 +317,8 @@ func (e *exporter) sample() {
 	writeSystem(&buf)
 	writeScalar(&buf, "mac_apps_processes_inaccessible", "gauge", "Processes whose usage cannot be read without root.", float64(len(inaccessible)))
 	writeScalar(&buf, "mac_apps_collect_duration_seconds", "gauge", "Time spent reading all processes.", time.Since(began).Seconds())
+	e.claude.refresh()
+	e.claude.write(&buf)
 
 	e.mu.Lock()
 	e.rendered = buf.Bytes()
@@ -424,7 +428,8 @@ func serve(args []string) {
 	interval := flags.Duration("interval", 15*time.Second, "time between process samples")
 	flags.Parse(args)
 
-	e := newExporter()
+	home, _ := os.UserHomeDir()
+	e := newExporter(newClaudeCollector(filepath.Join(home, ".claude"), *interval))
 	e.sample()
 	go func() {
 		for range time.Tick(*interval) {

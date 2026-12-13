@@ -5,7 +5,11 @@
     "homebrew"
     "session-env"
     "home-dns"
-    "codex-hooks"
+  ];
+
+  agentHarness = myLib.enableList [
+    "claude"
+    "codex"
   ];
 
   home-manager.users.yoshintame.my = myLib.enableList [

@@ -70,10 +70,7 @@
       flake = false;
     };
 
-    agent-harness = {
-      url = "github:yoshintame/agent-harness/03478d4211998e2b845ac7bf307d489c8302c6e9";
-      flake = false;
-    };
+    agent-harness.url = "github:yoshintame/agent-harness/6a498c146d99ff76c97902f05dfb3cc9bfed996b";
 
     homelab = {
       url = "git+ssh://git@github.com/yoshintame/lasthaze-homelab";
@@ -116,7 +113,6 @@
           ./modules/darwin/homebrew
           ./modules/darwin/session-env
           ./modules/darwin/home-dns
-          ./modules/darwin/codex-hooks
         ];
         nixos = [
           inputs.nixos-wsl.nixosModules.default
@@ -176,6 +172,7 @@
             };
             modules = [
               inputs.determinate.darwinModules.default
+              inputs.agent-harness.darwinModules.default
               (
                 { lib, ... }:
                 {

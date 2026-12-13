@@ -93,6 +93,8 @@ in
 
   environment.variables = hostFacts.sharedEnv;
 
+  agentHarness.checkout = hostFacts.sharedEnv.AGENT_HARNESS;
+
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;

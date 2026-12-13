@@ -35,7 +35,7 @@
 
 ## Скиллы и MCP через APM
 
-Конфиг агентов (инструкции, `settings.json`, хуки, сабагенты, утилиты, конфиг Codex) живёт в репозитории agent-harness (клон — `$AGENT_HARNESS` из `hosts/lasthaze-mbp/facts.nix`, раскладка — в его `AGENTS.md`). Dotfiles только линкуют его модулем `modules/home/agent-harness` (корень nixLink `agent-harness`), а хуки Codex — через `modules/darwin/codex-hooks`.
+Конфиг агентов (инструкции, `settings.json`, хуки, сабагенты, утилиты, конфиг Codex) живёт в репозитории agent-harness (клон — `$AGENT_HARNESS` из `hosts/lasthaze-mbp/facts.nix`, раскладка — в его `AGENTS.md`). Dotfiles линкуют его модулем `modules/home/agent-harness` (корень nixLink `agent-harness`). Системный слой — `/etc/codex/requirements.toml` с хуками Codex и `/Library/Application Support/ClaudeCode/managed-settings.json` — ставят собственные darwin-модули agent-harness (`inputs.agent-harness.darwinModules.default`, подключены только хосту `lasthaze-mbp`): включаются через `agentHarness.{claude,codex}` в `hosts/lasthaze-mbp/manifest.nix`, путь клона — `agentHarness.checkout` в `hosts/lasthaze-mbp/default.nix`.
 
 Скиллы Claude Code и Codex доставляет APM, а не Nix/nix-link. Глобальный manifest и lock живут в agent-harness (`$AGENT_HARNESS/shared/apm/`); project-зависимости — в `apm.yml` и `apm.lock.yaml` корня соответствующего репозитория. В dotfiles project manifest подключает ровно `lasthaze-edge-ops` и `lasthaze-edge-decoy-site` из versioned-пакета `lasthaze-edge` и разворачивает их в `.claude/skills/` и `.agents/skills/`.
 

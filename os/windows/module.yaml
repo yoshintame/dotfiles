@@ -32,14 +32,6 @@
       path: modules/home/vscode/config/**
       glob: true
 
-    ~/.cursor/extensions/:
-      path: modules/home/vscode/theme/**
-      glob: true
-
-    ~/.vscode/extensions/:
-      path: modules/home/vscode/theme/**
-      glob: true
-
     # yazi
     ~/.config/yazi/:
       path: modules/home/yazi/config/**

@@ -158,11 +158,10 @@ ensure_repo_cloned() {
     else
       warn "${REPO_DIR} has local changes; running it without pulling"
     fi
-    git -C "${REPO_DIR}" submodule update --init --recursive
     return 0
   fi
   log "Cloning ${REPO_URL} → ${REPO_DIR}"
-  git clone --recurse-submodules "${REPO_URL}" "${REPO_DIR}"
+  git clone "${REPO_URL}" "${REPO_DIR}"
 }
 
 ensure_harness_cloned() {

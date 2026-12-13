@@ -45,7 +45,16 @@ let
 
   shellPrefix =
     let
-      inherit (config.lib.nixLink.rootPaths "agent-harness") live pinned;
+      inherit (config.nixLink) liveBase;
+      root = config.nixLink.roots.agent-harness;
+      live =
+        if root.live != null then
+          root.live
+        else if liveBase != null then
+          "${liveBase}/agent-harness"
+        else
+          null;
+      pinned = if root.pinned == null then null else "${root.pinned}";
       scripts = map (base: lib.escapeShellArg "${base}/claude/hooks/heavy-shell-prefix.sh") (
         lib.filter (base: base != null) [
           live

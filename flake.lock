@@ -541,17 +541,18 @@
         ]
       },
       "locked": {
-        "lastModified": 1795833510,
-        "narHash": "sha256-c6DPDvhL2czjMbJ9tJOGvJDk6XouNc8eoz8rAoqQ24Y=",
-        "ref": "refs/heads/main",
-        "rev": "af31a848e33339c2a1f0e22e87faf7ea254573c3",
-        "revCount": 3,
-        "type": "git",
-        "url": "file:///Users/yoshintame/Development/yoshintame/nix-link"
+        "lastModified": 1797166620,
+        "narHash": "sha256-lpPn0g8oj+m7WS4ymaiaKZc+Ya5mC/6FUiBlHeX0WsM=",
+        "owner": "yoshintame",
+        "repo": "nix-link",
+        "rev": "763983d9864e335c4b836d896db0887e06ad66a5",
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "file:///Users/yoshintame/Development/yoshintame/nix-link"
+        "owner": "yoshintame",
+        "ref": "v0.1.0",
+        "repo": "nix-link",
+        "type": "github"
       }
     },
     "nix-stencil": {

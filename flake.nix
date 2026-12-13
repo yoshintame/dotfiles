@@ -61,7 +61,7 @@
     };
 
     nix-link = {
-      url = "git+file:///Users/yoshintame/Development/yoshintame/nix-link";
+      url = "github:yoshintame/nix-link/v0.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
       inputs.flake-parts.follows = "flake-parts";

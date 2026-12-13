@@ -472,17 +472,17 @@
     "karabiner-config": {
       "flake": false,
       "locked": {
-        "lastModified": 1796274971,
-        "narHash": "sha256-KqWBkGI+c4c1bwGU4QgomTknoU9dcFt4RagKQXKRk4s=",
+        "lastModified": 1797178259,
+        "narHash": "sha256-nh2cFT1puXAXUs8hzcqSmofL1hS0e1+JJUlFgnBI7vs=",
         "owner": "yoshintame",
         "repo": "karabiner-config",
-        "rev": "358cdc72d1190016cdea9c2dd16bac654edc4253",
+        "rev": "ca828a3a1d0fca829682593474cc510435a1b72a",
         "type": "github"
       },
       "original": {
         "owner": "yoshintame",
         "repo": "karabiner-config",
-        "rev": "358cdc72d1190016cdea9c2dd16bac654edc4253",
+        "rev": "ca828a3a1d0fca829682593474cc510435a1b72a",
         "type": "github"
       }
     },

@@ -9,7 +9,7 @@
 - **Применить изменения:** `mise run dot:rebuild` (= `git add -A && sudo darwin-rebuild switch --impure --flake .#lasthaze-mbp`). Два неочевидных момента: (1) флейк видит только **git-tracked** файлы — новый файл без `git add` не подхватится (для этого в задаче есть `git add -A`); (2) `--impure` **обязателен** — иначе sops-секреты молча не рендерятся (гейт по наличию age-ключа на диске).
 - **Секреты:** input [nix-stencil](https://github.com/yoshintame/nix-stencil) рендерит `*.tmpl` → файл, подставляя `~{{key}}` (и `~{{ns/key}}` чужого namespace) из sops-зашифрованного `secrets.yaml` (age), а `@var@` — из Nix. Декларируется через `stencil.files."<путь назначения>" = { template; sopsFile; }`, пути отдельных секретов — `stencil.namespaces.<ns>` + `config.stencil.refs.<ns>.<key>`.
 - **Зависимости сетапа и модулей — через Nix:** модуль сам объявляет нужные ему CLI в `home.packages` (или берёт путь через `lib.getExe`), а не полагается на Brewfile; Brewfile — для приложений. Исключения с путём `/opt/homebrew/...`: бинарники с доступом TCC (`restic`, `resticprofile` — путь в store меняется с обновлением, доступ слетает), CLI GUI-приложений (`op`, `hs`, `aerospace`, `paseo`) и `claude`. Проверка — `tests/tart/run.sh`: `bootstrap.sh --test` пропускает Brewfile.
-- **Прочее:** `packages/` — bun/TS-тулинг (proxy-bindings, btt-gestures, dump-packages), запуск через `dot:*` mise-задачи; `lib/` — Nix-хелперы (`myLib`/`mk-module`); инфраструктурный HM-модуль nix-link — вход флейка `nix-link` (репо `~/Development/yoshintame/nix-link`, правки модуля и его тесты — там); `modules/shared/` — cross-scope конфиг-реестры под codegen (не тул-модули; `proxy-bindings.yaml`); `archive/` — старое; karabiner-config и hammerspoon-config — входы флейка (в `modules/home/karabiner/config` и `modules/home/hammerspoon/config` остались только сабмодули-указатели для GitHub), vscode-тема (`modules/home/vscode/theme/…`) и dotbot (vestigial) — git-сабмодули.
+- **Прочее:** `packages/` — bun/TS-тулинг (proxy-bindings, btt-gestures, dump-packages), запуск через `dot:*` mise-задачи; `lib/` — Nix-хелперы (`myLib`/`mk-module`); инфраструктурный HM-модуль nix-link — вход флейка `nix-link` (репо `~/Development/yoshintame/nix-link`, правки модуля и его тесты — там); `modules/shared/` — cross-scope конфиг-реестры под codegen (не тул-модули; `proxy-bindings.yaml`); `archive/` — старое; karabiner-config и hammerspoon-config — входы флейка (в `modules/home/karabiner/config` и `modules/home/hammerspoon/config` остались только сабмодули-указатели для GitHub; других сабмодулей нет).
 
 ## Правка симлинкнутых конфигов
 
@@ -57,15 +57,14 @@
   - Правка `modules/shared/proxy-bindings.yaml` (`dot:proxy-bindings`) перегенерирует файлы в клонах karabiner-config и hammerspoon-config: закоммить и запушь их в тех репо, иначе store-копия и бамп Renovate изменения не получат.
   - Ручной бамп, если нужен: поменять rev в URL, `nix flake lock`, `git update-index --add --cacheinfo 160000,<rev>,<путь>`.
   - Указатель в рабочем дереве не инициализируется: если он остался от старой схемы, `git submodule deinit -f modules/home/<модуль>/config`. Иначе после бампа Renovate его HEAD отстаёт, и `git add -A` в `dot:rebuild` откатывает gitlink.
-- **Сабмодуль со своим репо** — `modules/home/vscode/theme/true-vibrant-vscode-theme`. Правка **внутри** сабмодуля коммитится в самом сабмодуле, после чего в основном репо надо **забампить gitlink** (`git -C ~/.dotfiles add <путь-сабмодуля>` + коммит), иначе флейк продолжит пинить старый коммит сабмодуля.
 - **Vault** — отдельный репо `~/Documents/obsidian/yoshintame`. Документация по dotfiles живёт там (см. «Документация»); коммить её в vault, а не в dotfiles.
 
 «Стейдж только затронутые файлы» из глобального правила здесь читается как «в тех репо, которые затронул»: пройдись по всем, где были правки, и закоммить каждый.
 
 Чтобы история не обрастала мусором:
 
-- **Gitlink бампается один раз перед пушем**, а не после каждого коммита сабмодуля: серия правок в сабмодуле — один коммит `chore(<модуль>): bump config …` в основном репо.
-- **Правку репо компонента или сабмодуля делай в worktree самого этого репо по `/wt-workflow`** и сажай через `/wt-land`.
+- **Gitlink бампается один раз перед пушем**, а не после каждого коммита компонента: серия правок в компоненте — один коммит `chore(<модуль>): bump config …` в основном репо.
+- **Правку репо компонента делай в worktree самого этого репо по `/wt-workflow`** и сажай через `/wt-land`.
 - **Правка по ревью в уже сделанный коммит вливается fixup'ом** (`git commit --fixup <sha>` + `git rebase -i --autosquash`) до пуша, а не отдельным коммитом. Это касается и главного дерева без ветки.
 - **Перед `git sp` в общем дереве проверь `git log @{u}..`**: `git sp` переподписывает и пушит всё незапушенное в ветке, в том числе чужие непроверенные коммиты параллельных сессий.
 

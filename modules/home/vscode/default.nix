@@ -9,10 +9,5 @@ myLib.mkModule config "vscode" {
       path = "modules/home/vscode/config/**";
       glob = true;
     };
-
-    "~/.cursor/extensions/true-vibrant-vscode-theme" =
-      "modules/home/vscode/theme/true-vibrant-vscode-theme";
-    "~/.vscode/extensions/true-vibrant-vscode-theme" =
-      "modules/home/vscode/theme/true-vibrant-vscode-theme";
   };
 }

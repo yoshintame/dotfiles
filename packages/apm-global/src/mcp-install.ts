@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { harnessManifestDirectory, repairLinks } from './links'
+import { harnessManifestDirectory, prepareGlobalInstall } from './links'
 
 type Values = Record<string, string>
 
@@ -57,7 +57,11 @@ export function staleServers(
 		const codexEntry = codex[dependency.name]
 		if (dependency.transport === 'http') {
 			const headers = expand(dependency.headers, secrets)
-			if (claudeEntry && differs(headers, claudeEntry.headers)) {
+			if (
+				claudeEntry &&
+				differs(dependency.headers ?? {}, claudeEntry.headers) &&
+				differs(headers, claudeEntry.headers)
+			) {
 				stale.claude.push(dependency.name)
 			}
 			continue
@@ -155,11 +159,16 @@ async function main() {
 		await run(['codex', 'mcp', 'remove', name])
 	}
 
-	const exitCode = await run(['apm', 'install', '--global', '--only', 'mcp'], {
-		...Bun.env,
-		...secrets,
-	})
-	await repairLinks(home, dotfiles)
+	const restore = await prepareGlobalInstall(home, dotfiles)
+	let exitCode: number
+	try {
+		exitCode = await run(['apm', 'install', '--global', '--only', 'mcp'], {
+			...Bun.env,
+			...secrets,
+		})
+	} finally {
+		await restore()
+	}
 	if (exitCode !== 0) return exitCode
 
 	const remaining = await detect()

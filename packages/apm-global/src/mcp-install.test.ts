@@ -43,6 +43,17 @@ describe('staleServers', () => {
 		).toEqual({ claude: [], codex: [] })
 	})
 
+	test('accepts native environment references in Claude headers', () => {
+		expect(
+			staleServers(
+				[http],
+				secrets,
+				{ 'grafana-monitor': { headers: http.headers } },
+				{},
+			),
+		).toEqual({ claude: [], codex: [] })
+	})
+
 	test('flags rotated and unresolved values per provider', () => {
 		expect(
 			staleServers(

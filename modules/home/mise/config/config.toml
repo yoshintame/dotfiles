@@ -5,7 +5,7 @@ includes = [
 ]
 
 [tools]
-"pipx:apm-cli" = "0.29.1"
+"pipx:apm-cli" = "0.41.0"
 biome = "latest"
 bun = "latest"
 go = "latest"

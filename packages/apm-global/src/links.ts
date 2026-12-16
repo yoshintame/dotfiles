@@ -2,9 +2,11 @@ import {
 	lstat,
 	mkdir,
 	readFile,
+	readlink,
 	realpath,
 	rename,
 	rm,
+	symlink,
 	writeFile,
 } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
@@ -63,7 +65,35 @@ export function harnessManifestDirectory() {
 	return join(harness, 'shared/apm')
 }
 
-export async function repairLinks(home: string, dotfiles: string) {
+export async function prepareGlobalInstall(home: string, dotfiles: string) {
+	const liveDirectory = join(home, '.apm')
+	const canonicalDirectory = harnessManifestDirectory()
+	const lock = join(liveDirectory, 'apm.lock.yaml')
+	const saved = `${lock}.apm-link`
+	if (await pathExists(saved)) {
+		throw new Error(`APM install in progress or interrupted: ${saved}`)
+	}
+	if (!(await pathExists(lock)) || !(await lstat(lock)).isSymbolicLink()) {
+		return () => repairLinks(home, dotfiles)
+	}
+	if (!(await resolvesTo(lock, join(canonicalDirectory, 'apm.lock.yaml')))) {
+		throw new Error(`Unexpected global APM lock target: ${lock}`)
+	}
+	await symlink(await readlink(lock), saved)
+	try {
+		await writeAtomically(lock, await readFile(lock))
+	} catch (error) {
+		await rm(saved, { force: true })
+		throw error
+	}
+	return async () => {
+		await persistReplacement(liveDirectory, canonicalDirectory, 'apm.lock.yaml')
+		await rename(saved, lock)
+		await repairLinks(home, dotfiles)
+	}
+}
+
+async function repairLinks(home: string, dotfiles: string) {
 	const liveDirectory = join(home, '.apm')
 	const canonicalDirectory = harnessManifestDirectory()
 	const needsRelink = (

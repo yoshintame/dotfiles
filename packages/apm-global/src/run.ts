@@ -1,5 +1,5 @@
 import { join, resolve } from 'node:path'
-import { repairLinks } from './links'
+import { prepareGlobalInstall } from './links'
 
 const rawArgs = Bun.argv.slice(2)
 const home = Bun.env.HOME
@@ -14,17 +14,12 @@ if (!home || !dotfiles || !Bun.env.AGENT_HARNESS || rawArgs.length === 0) {
 
 const userScopedCommands = new Set(['install', 'update', 'uninstall', 'prune'])
 
-function withUserScope(input: string[]) {
-	const command = input.find((argument) => !argument.startsWith('-'))
-	if (!command || !userScopedCommands.has(command)) return input
-	if (input.some((argument) => argument === '-g' || argument === '--global')) {
-		return input
-	}
-	const index = input.indexOf(command)
-	return [...input.slice(0, index + 1), '--global', ...input.slice(index + 1)]
+const commandIndex = rawArgs.findIndex((arg) => !arg.startsWith('-'))
+const mutating = userScopedCommands.has(rawArgs[commandIndex])
+const args = [...rawArgs]
+if (mutating && !args.includes('-g') && !args.includes('--global')) {
+	args.splice(commandIndex + 1, 0, '--global')
 }
-
-const args = withUserScope(rawArgs)
 
 const liveDirectory = join(home, '.apm')
 
@@ -43,6 +38,7 @@ process.on('SIGTERM', onTerminate)
 
 let apmExitCode = 1
 let repairFailed = false
+const restore = mutating ? await prepareGlobalInstall(home, dotfiles) : undefined
 
 try {
 	child = Bun.spawn(['apm', ...args], {
@@ -56,7 +52,7 @@ try {
 	console.error(error instanceof Error ? error.message : String(error))
 } finally {
 	try {
-		await repairLinks(home, dotfiles)
+		await restore?.()
 	} catch (error) {
 		repairFailed = true
 		console.error(

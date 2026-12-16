@@ -132,6 +132,42 @@ async function expectRepaired(paths: Awaited<ReturnType<typeof fixture>>) {
 }
 
 describe('global APM wrapper', () => {
+	test.each(['run.ts', 'mcp-install.ts'])(
+		'%s supplies a regular lock and restores its original link',
+		async (script) => {
+			const paths = await fixture('success')
+			const lock = join(paths.live, 'apm.lock.yaml')
+			const original = await readlink(lock)
+			await writeFile(join(paths.bin, 'sops'), '#!/bin/sh\necho "{}"\n', {
+				mode: 0o755,
+			})
+			await writeFile(join(paths.bin, 'mise'), '#!/bin/sh\nexit 19\n')
+			await writeFile(
+				join(paths.bin, 'apm'),
+				[
+					'#!/bin/sh',
+					`test ! -L "${lock}" || exit 21`,
+					`grep -qx 'version: prod' "${lock}" || exit 22`,
+					`echo 'version: next' > "${lock}"`,
+				].join('\n'),
+			)
+			const child = Bun.spawn(['bun', join(import.meta.dir, script), 'install'], {
+				cwd: paths.root,
+				env: {
+					...Bun.env,
+					DOTFILES: paths.dotfiles,
+					AGENT_HARNESS: paths.harness,
+					HOME: paths.home,
+					CODEX_HOME: join(paths.home, '.codex'),
+					PATH: `${paths.bin}:${Bun.env.PATH}`,
+				},
+			})
+			expect(await child.exited).toBe(0)
+			expect(await readlink(lock)).toBe(original)
+			expect(await readFile(lock, 'utf8')).toBe('version: next\n')
+		},
+	)
+
 	test('persists replaced files and restores both canonical links', async () => {
 		const { paths, process, stderr } = await runFixture('success')
 		expect(stderr).toBe('')

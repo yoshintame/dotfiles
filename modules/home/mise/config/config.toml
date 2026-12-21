@@ -14,7 +14,7 @@ node = "lts"
 npm = "latest"
 "npm:@dbml/cli" = "latest"
 "npm:@modelcontextprotocol/inspector" = "latest"
-"npm:@yoshintame/dbml-viewer" = "latest"
+"npm:@yoshintame/dbml-viewer" = { version = "latest", minimum_release_age = "0s" }
 "npm:browser-debugger-cli" = "latest"
 "npm:dbdiagram" = "latest"
 "npm:fallow" = "latest"

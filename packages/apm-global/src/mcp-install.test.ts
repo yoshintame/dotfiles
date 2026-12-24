@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { type Dependency, references, staleServers } from './mcp-install'
+import { type Dependency, missingServers, references, staleServers } from './mcp-install'
 
 const stdio: Dependency = {
 	name: 'ynab',
@@ -24,6 +24,13 @@ describe('references', () => {
 		expect(references(http)).toEqual(['GATEWAY_TOKEN', 'SERVICE_TOKEN'])
 		expect(references(plain)).toEqual([])
 	})
+})
+
+test('missingServers names manifest servers absent from a client config', () => {
+	expect(missingServers([stdio, http, plain], { ynab: {}, other: {} })).toEqual([
+		'grafana-monitor',
+		'chrome-devtools',
+	])
 })
 
 describe('staleServers', () => {

@@ -77,6 +77,10 @@ export function staleServers(
 	return stale
 }
 
+export function missingServers(dependencies: Dependency[], servers: Record<string, Entry>) {
+	return dependencies.map(({ name }) => name).filter((name) => !(name in servers))
+}
+
 async function readServers(path: string, parse: (text: string) => unknown, key: string) {
 	try {
 		const document = parse(await readFile(path, 'utf8')) as Record<string, unknown>
@@ -141,13 +145,10 @@ async function main() {
 
 	const claudeConfig = join(home, '.claude.json')
 	const codexConfig = join(Bun.env.CODEX_HOME ?? join(home, '.codex'), 'config.toml')
+	const claudeServers = () => readServers(claudeConfig, JSON.parse, 'mcpServers')
+	const codexServers = () => readServers(codexConfig, Bun.TOML.parse, 'mcp_servers')
 	const detect = async () =>
-		staleServers(
-			dependencies,
-			secrets,
-			await readServers(claudeConfig, JSON.parse, 'mcpServers'),
-			await readServers(codexConfig, Bun.TOML.parse, 'mcp_servers'),
-		)
+		staleServers(dependencies, secrets, await claudeServers(), await codexServers())
 
 	const stale = await detect()
 	for (const name of stale.claude) {
@@ -169,7 +170,16 @@ async function main() {
 	} finally {
 		await restore()
 	}
+	const absentClaude = missingServers(dependencies, await claudeServers())
+	const absentCodex = missingServers(dependencies, await codexServers())
+	if (absentClaude.length > 0) {
+		console.error(`MCP servers missing from Claude: ${absentClaude.join(', ')}`)
+	}
+	if (absentCodex.length > 0) {
+		console.error(`MCP servers missing from Codex: ${absentCodex.join(', ')}`)
+	}
 	if (exitCode !== 0) return exitCode
+	if (absentClaude.length + absentCodex.length > 0) return 1
 
 	const remaining = await detect()
 	const unresolved = [

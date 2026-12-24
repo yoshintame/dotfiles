@@ -99,6 +99,7 @@
       ./home/rclone
       ./home/resticprofile
       ./home/serena
+      ./home/session-naming
       ./home/session-reaper
       ./home/ssh
       ./home/starship

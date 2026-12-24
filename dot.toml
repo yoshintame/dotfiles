@@ -87,10 +87,13 @@ dir = "{{env.DOTFILES}}"
 run = 'bun run "{{env.DOTFILES}}/packages/apm-global/src/mcp-install.ts"'
 
 ["dot:apm"]
-description = "Run APM in global scope, persist its lock, and restore nix links"
+description = "Run APM in global scope, persist its lock, restore nix links, and remove dev-<name> skill copies equal to the installed skill"
 dir = "~/.apm"
 raw = true
-run = 'bun run "{{env.DOTFILES}}/packages/apm-global/src/run.ts" "$@"'
+run = '''
+#!/usr/bin/env bash
+bun run "{{env.DOTFILES}}/packages/apm-global/src/run.ts" "$@" && { "{{env.DOTFILES}}/tasks/dot/drop-dev-skills.sh" || true; }
+'''
 
 ["dot:proxy-bindings"]
 description = "Generate proxy-binding files from YAML config"

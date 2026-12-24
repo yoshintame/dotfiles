@@ -49,16 +49,16 @@
 
 ## Публикация
 
-Агенты пушат ветки, открывают черновые PR и вливают их после чистого независимого ревью. Слияние запускает проверки в CI и не меняет рабочую установку. Исключение — `tailscale/policy.hujson`: слияние применяет правила сетевого доступа, поэтому его подтверждает пользователь.
+Агенты пушат ветки, открывают черновые PR и вливают их после чистого независимого ревью и зелёного CI. Слияние не меняет рабочую установку: до этой машины изменение доходит после `git -C ~/.dotfiles pull --ff-only` и, если нужно, `dot:link` или `dot:rebuild`. Подтверждение для `dot:rebuild` — запрос Touch ID. Исключение — `tailscale/policy.hujson`: слияние применяет правила сетевого доступа, поэтому его подтверждает пользователь.
 
 ## Коммит-дисциплина (несколько независимых репозиториев)
 
 Глобальное правило (коммить свои правки сам через `/git-flow`, стейджа только затронутые файлы) здесь осложнено тем, что в игре **несколько независимых git-репо** — забыл любой, и работа «теряется» (флейк не увидит / gitlink устареет):
 
-- **Основной** — `~/.dotfiles` (`master`). Обычный кейс.
-- **Компоненты — input флейка** — karabiner-config и hammerspoon-config. Рабочий клон — `~/Development/yoshintame/<компонент>`, правки коммитятся и пушатся там. На `lasthaze-mbp` (корень с именем компонента, клон под `nixLink.liveBase`) конфиг — живой симлинк в клон: `~/.config/karabiner/karabiner.json` (`bun run build` в основном клоне переписывает живой файл, но Karabiner 17 не видит запись через симлинк файла: применить — `dot link` (или `dot dev kar off`) либо `launchctl kickstart -k gui/$(id -u)/org.pqrs.service.agent.Karabiner-Console-User-Server-v3`; в worktree — `dot dev kar <branch>` собирает, перелинковывает и перезагружает, `dot dev kar off` возвращает ссылку home-manager) и `~/.hammerspoon` (весь клон); без клона симлинк ведёт в `/nix/store` на ревизию из `flake.lock`.
+- **Основной** — `~/.dotfiles` (`master`). Правки — в worktree по `/git-flow`.
+- **Компоненты — input флейка** — karabiner-config и hammerspoon-config. Рабочий клон — `~/Development/yoshintame/<компонент>`, правки — там, по `/git-flow`. На `lasthaze-mbp` (корень с именем компонента, клон под `nixLink.liveBase`) конфиг — живой симлинк в клон: `~/.config/karabiner/karabiner.json` (`bun run build` в основном клоне переписывает живой файл, но Karabiner 17 не видит запись через симлинк файла: применить — `dot link` (или `dot dev kar off`) либо `launchctl kickstart -k gui/$(id -u)/org.pqrs.service.agent.Karabiner-Console-User-Server-v3`; в worktree — `dot dev kar <branch>` собирает, перелинковывает и перезагружает, `dot dev kar off` возвращает ссылку home-manager) и `~/.hammerspoon` (весь клон); без клона симлинк ведёт в `/nix/store` на ревизию из `flake.lock`.
   - Руками в dotfiles ничего не бампается: ревизию в URL входа (`flake.nix`), `flake.lock` и gitlink-указатель `modules/home/<модуль>/config` (`update = none`, флейк его не читает) двигает одним PR Renovate на компонент (`renovate.json`). hk-шаг `component-pointers` (`packages/component-pointers`) проверяет каждый сабмодуль `.gitmodules` с `update = none`: в lock должен быть корневой вход на тот же репозиторий (`owner/repo` из `url`), а gitlink — совпадать с его ревизией.
-  - Правка `modules/shared/proxy-bindings.yaml` (`dot:proxy-bindings`) перегенерирует файлы в клонах karabiner-config и hammerspoon-config: закоммить и запушь их в тех репо, иначе store-копия и бамп Renovate изменения не получат.
+  - Правка `modules/shared/proxy-bindings.yaml` (`dot:proxy-bindings`) перегенерирует файлы в клонах karabiner-config и hammerspoon-config: проведи их в тех репо по `/git-flow`, иначе store-копия и бамп Renovate изменения не получат.
   - Ручной бамп, если нужен: поменять rev в URL, `nix flake lock`, `git update-index --add --cacheinfo 160000,<rev>,<путь>`.
   - Указатель в рабочем дереве не инициализируется: если он остался от старой схемы, `git submodule deinit -f modules/home/<модуль>/config`. Иначе после бампа Renovate его HEAD отстаёт, и `git add -A` в `dot:rebuild` откатывает gitlink.
 - **Vault** — отдельный репо `~/Documents/obsidian/yoshintame`. Документация по dotfiles живёт там (см. «Документация»); коммить её в vault, а не в dotfiles.
@@ -68,7 +68,7 @@
 Чтобы история не обрастала мусором:
 
 - **Gitlink бампается один раз перед пушем**, а не после каждого коммита компонента: серия правок в компоненте — один коммит `chore(<модуль>): bump config …` в основном репо.
-- **Правку репо компонента делай в worktree самого этого репо по `/git-flow`**.
+- **Правку dotfiles и репо компонента делай в worktree самого этого репо по `/git-flow`**.
 - **Правка по ревью — новым коммитом**, без fixup, amend и rebase: SHA коммита не меняется до сервера.
 
 ## Гейты качества (flake-parts)

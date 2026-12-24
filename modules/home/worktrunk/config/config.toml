@@ -8,7 +8,6 @@ ff = false
 remove = false
 
 [aliases]
-land = "git -C {{ primary_worktree_path }} merge --no-ff {{ branch }}"
 "dev:local" = "PORT={% if branch == 'main' %}4003{% else %}{{ branch | hash_port }}{% endif %} bun run dev:local"
 
 [[pre-start]]

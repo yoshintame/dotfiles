@@ -17,6 +17,7 @@ google:
   accounts:
     - m-ivanov0427
     - youtube
+  export-id: '^takeout-(\d{8}T\d{6}Z)-'
 spotify:
   archives:
     my_spotify_data: my-spotify-data

@@ -1,18 +1,25 @@
 apple:
-  Apple.com и Apple Store: apple-store
-  AppleCare: applecare
-  Действия в Wallet: wallet
-  Информация об Аккаунте Apple и устройстве: account-and-devices
-  История push-уведомлений и установки приложений: push-and-app-installs
-  Календари и Напоминания iCloud: icloud-calendars-reminders
-  Контакты iCloud: icloud-contacts
-  iCloud Mail: icloud-mail
-  Сведения о мультимедийных сервисах Apple: media-services
-  Сведения о мультимедийных сервисах Apple Часть *: media-services
-  amp-app-stores: media-services-guides
+  archives:
+    Apple.com и Apple Store: apple-store
+    AppleCare: applecare
+    Действия в Wallet: wallet
+    Информация об Аккаунте Apple и устройстве: account-and-devices
+    История push-уведомлений и установки приложений: push-and-app-installs
+    Календари и Напоминания iCloud: icloud-calendars-reminders
+    Контакты iCloud: icloud-contacts
+    iCloud Mail: icloud-mail
+    Сведения о мультимедийных сервисах Apple: media-services
+    Сведения о мультимедийных сервисах Apple Часть *: media-services
+    amp-app-stores: media-services-guides
 google:
-  takeout-*: takeout
+  archives:
+    takeout-*: takeout
+  accounts:
+    - m-ivanov0427
+    - youtube
 spotify:
-  my_spotify_data: my-spotify-data
+  archives:
+    my_spotify_data: my-spotify-data
 reddit:
-  export_*: export
+  archives:
+    export_*: export

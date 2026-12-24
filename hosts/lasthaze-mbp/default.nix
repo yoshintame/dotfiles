@@ -22,6 +22,10 @@ let
     "@admin"
     hostFacts.username
   ];
+  buildLimits = {
+    cores = 4;
+    max-jobs = 1;
+  };
   devProfile = {
     root = "agent-harness";
     path = "claude/instructions/dev-profile.md";
@@ -34,7 +38,7 @@ in
     enable = hasDeterminate;
     distributedBuilds = true;
     inherit buildMachines;
-    customSettings = {
+    customSettings = buildLimits // {
       trusted-users = trustedUsers;
       builders = "@/etc/nix/machines";
       builders-use-substitutes = true;
@@ -42,7 +46,7 @@ in
   };
 
   nix = lib.mkIf (!hasDeterminate) {
-    settings = {
+    settings = buildLimits // {
       experimental-features = [
         "nix-command"
         "flakes"

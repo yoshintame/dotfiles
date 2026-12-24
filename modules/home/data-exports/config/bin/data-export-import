@@ -17,13 +17,21 @@ import { z } from 'zod'
 
 const archiveNamesPath = join(import.meta.dir, '..', 'archive-names.yaml')
 
+const slugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+
 const archiveNamesSchema = z.record(
-  z.string().regex(/^[a-z0-9-]+$/),
-  z.record(z.string(), z.string().regex(/^[a-z0-9-]+$/)),
+  slugSchema,
+  z.strictObject({
+    archives: z.record(z.string(), slugSchema),
+    accounts: z.array(slugSchema).min(1).optional(),
+    'export-id': z.string().refine(isRegExpSource, 'must be a valid regular expression').optional(),
+  }),
 )
 
-const slugsByNamePatternByService = loadArchiveNames()
-const services = Object.keys(slugsByNamePatternByService)
+type ArchiveNames = z.infer<typeof archiveNamesSchema>[string]
+
+const archiveNamesByService = loadArchiveNames()
+const services = Object.keys(archiveNamesByService)
 
 interface NamePattern {
   pattern: string
@@ -64,6 +72,7 @@ const main = defineCommand({
   },
   args: {
     service: { type: 'positional', required: true, description: services.join(' | ') },
+    account: { type: 'string', description: `Account the export belongs to, required for ${describeAccounts()}` },
     from: { type: 'string', default: join(homedir(), 'Downloads'), description: 'Folder with the downloaded archives' },
     to: { type: 'string', default: join(homedir(), 'Backups', 'remote'), description: 'Root of the remote dumps' },
     date: { type: 'string', default: getToday(), description: 'Export date, YYYY-MM-DD' },
@@ -72,11 +81,15 @@ const main = defineCommand({
   },
   async run({ args }) {
     const service = args.service
-    const namePatterns = getNamePatterns(service)
+    const archiveNames = getArchiveNames(service)
+    const namePatterns = getNamePatterns({ service, account: args.account, archiveNames })
     if (!/^\d{4}-\d{2}-\d{2}$/.test(args.date)) die(`--date must be YYYY-MM-DD, got ${JSON.stringify(args.date)}`)
 
     const { archives, duplicates, unmatched } = await findArchives({ namePatterns, from: args.from })
     if (archives.length === 0) die(`no ${service} archives found in ${args.from}`)
+
+    const exportId = archiveNames['export-id']
+    if (exportId !== undefined) requireSingleExport({ archives, exportId, service, from: args.from })
 
     const target = join(args.to, service, args.date)
     const missing = namePatterns
@@ -149,6 +162,34 @@ async function findArchives({ namePatterns, from }: FindArchivesInput) {
   }
 
   return { archives: [...archivesBySha256.values()], duplicates, unmatched }
+}
+
+interface RequireSingleExportInput {
+  archives: Archive[]
+  exportId: string
+  service: string
+  from: string
+}
+
+function requireSingleExport({ archives, exportId, service, from }: RequireSingleExportInput) {
+  const exportIdPattern = new RegExp(exportId)
+  const archivesByExportId = Map.groupBy(archives, ({ path, originalName }) => {
+    const id = exportIdPattern.exec(originalName)?.[1]
+    if (id === undefined) die(`cannot tell which ${service} export ${basename(path)} belongs to, expected ${exportId}`)
+
+    return id
+  })
+  if (archivesByExportId.size === 1) return
+
+  const exportLines = [...archivesByExportId].map(
+    ([id, exportArchives]) => `  ${id}: ${exportArchives.map(({ path }) => basename(path)).join(', ')}`,
+  )
+  die(
+    [
+      `${from} holds ${archivesByExportId.size} ${service} exports, put one export in its own folder and pass it with --from`,
+      ...exportLines,
+    ].join('\n'),
+  )
 }
 
 interface PrintPlanInput {
@@ -277,17 +318,64 @@ async function getSha256(path: string) {
   return hasher.digest('hex')
 }
 
-function getNamePatterns(service: string): NamePattern[] {
-  const slugsByNamePattern = slugsByNamePatternByService[service]
-  if (slugsByNamePattern === undefined) {
+function getArchiveNames(service: string): ArchiveNames {
+  const archiveNames = Object.hasOwn(archiveNamesByService, service) ? archiveNamesByService[service] : undefined
+  if (archiveNames === undefined) {
     die(`unknown service ${JSON.stringify(service)}, expected ${services.join(' | ')} (from ${archiveNamesPath})`)
   }
 
-  return Object.entries(slugsByNamePattern).map(([pattern, slug]) => ({
+  return archiveNames
+}
+
+interface GetNamePatternsInput {
+  service: string
+  account: string | undefined
+  archiveNames: ArchiveNames
+}
+
+function getNamePatterns({ service, account, archiveNames }: GetNamePatternsInput): NamePattern[] {
+  const accountSuffix = getAccountSuffix({ service, account, accounts: archiveNames.accounts })
+
+  return Object.entries(archiveNames.archives).map(([pattern, slug]) => ({
     pattern,
     glob: new Bun.Glob(pattern.normalize('NFC')),
-    slug,
+    slug: `${slug}${accountSuffix}`,
   }))
+}
+
+interface GetAccountSuffixInput {
+  service: string
+  account: string | undefined
+  accounts: string[] | undefined
+}
+
+function getAccountSuffix({ service, account, accounts }: GetAccountSuffixInput) {
+  if (accounts === undefined) {
+    if (account !== undefined) die(`${service} has no accounts, run it without --account`)
+    return ''
+  }
+
+  if (account === undefined || !accounts.includes(account)) {
+    const received = account === undefined ? 'nothing' : JSON.stringify(account)
+    die(`${service} requires --account ${accounts.join(' | ')}, got ${received} (from ${archiveNamesPath})`)
+  }
+
+  return `-${account}`
+}
+
+function describeAccounts() {
+  return Object.entries(archiveNamesByService)
+    .flatMap(([service, { accounts }]) => (accounts === undefined ? [] : `${service} (${accounts.join(' | ')})`))
+    .join(', ')
+}
+
+function isRegExpSource(source: string) {
+  try {
+    new RegExp(source)
+    return true
+  } catch {
+    return false
+  }
 }
 
 function loadArchiveNames() {

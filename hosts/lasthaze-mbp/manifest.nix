@@ -64,6 +64,7 @@
     "rclone"
     "resticprofile"
     "serena"
+    "session-naming"
     "session-reaper"
     "ssh"
     "starship"

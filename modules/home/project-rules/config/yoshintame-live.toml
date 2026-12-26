@@ -1,0 +1,4 @@
+remote = "github.com/yoshintame/{hammerspoon,karabiner}-config"
+
+[git]
+via = "local"

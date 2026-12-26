@@ -59,6 +59,7 @@
     "paseo-enhanced"
     "plannotator"
     "pnpm"
+    "project-rules"
     "python"
     "quitall"
     "rclone"

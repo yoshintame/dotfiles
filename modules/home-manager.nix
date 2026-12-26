@@ -94,6 +94,7 @@
       ./home/paseo-enhanced
       ./home/plannotator
       ./home/pnpm
+      ./home/project-rules
       ./home/python
       ./home/quitall
       ./home/rclone

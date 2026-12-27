@@ -1,8 +1,7 @@
 .DS_Store
 .clj-kondo
 .lsp
-modules/home/git/config/config-sber
-modules/home/git/config/config-vtb
+modules/home/git/config/config-*
 
 # Ignore build outputs from performing a nix-build or `nix build` command
 result

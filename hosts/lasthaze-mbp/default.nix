@@ -26,10 +26,6 @@ let
     cores = 4;
     max-jobs = 1;
   };
-  devProfile = {
-    root = "agent-harness";
-    path = "claude/instructions/dev-profile.md";
-  };
 in
 {
   imports = [ ./manifest.nix ];
@@ -109,7 +105,7 @@ in
     backupFileExtension = "bkp";
 
     users.${hostFacts.username} =
-      { config, ... }:
+      _:
       {
         my.resticprofile.monitor = edgeFacts.monitor;
         my.resticprofile.hub = homelabFacts.resticHub;
@@ -170,14 +166,7 @@ in
             "~/.config"
           ];
 
-          links = lib.mkMerge [
-            { "~/.config/packages" = "hosts/lasthaze-mbp/packages"; }
-            (lib.mkIf config.agentHarness.claude.enable {
-              "~/Development/CLAUDE.md" = devProfile;
-              "~/.local/share/worktrees/CLAUDE.md" = devProfile;
-              "~/.paseo/worktrees/CLAUDE.md" = devProfile;
-            })
-          ];
+          links."~/.config/packages" = "hosts/lasthaze-mbp/packages";
         };
       };
   };

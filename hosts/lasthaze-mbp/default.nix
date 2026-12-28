@@ -104,70 +104,68 @@ in
     useUserPackages = true;
     backupFileExtension = "bkp";
 
-    users.${hostFacts.username} =
-      _:
-      {
-        my.resticprofile.monitor = edgeFacts.monitor;
-        my.resticprofile.hub = homelabFacts.resticHub;
-        my.mac-metrics = {
-          host = "lasthaze-mbp";
-          inherit (homelabFacts) prometheus;
-        };
-        programs.bash.enable = true;
-        programs.bash.historyFile = "${hostFacts.homeDir}/.local/state/bash/history";
-        home.activation.xdgHistoryDirs = {
-          after = [ "writeBoundary" ];
-          before = [ ];
-          data = ''
-            /bin/mkdir -p -m 700 "${hostFacts.homeDir}/.local/state/bash" "${hostFacts.homeDir}/.local/state/less"
-          '';
-        };
-        programs.zsh.enable = true;
-        programs.zsh.envExtra = ''
-          autoload -Uz add-zsh-hook
-          _sync_tz() {
-            local tz
-            tz=$(command git config --get user.timezone 2>/dev/null)
-            if [ -n "$tz" ]; then export TZ=$tz; else unset TZ; fi
-          }
-          add-zsh-hook chpwd _sync_tz
-          _sync_tz
-        '';
-
-        home.sessionPath = hostFacts.sharedPath;
-
-        home.sessionVariables = hostFacts.sharedEnv;
-
-        agentHarness.checkout = hostFacts.sharedEnv.AGENT_HARNESS;
-
-        home.stateVersion = "25.05";
-        home.username = hostFacts.username;
-        home.homeDirectory = hostFacts.homeDir;
-
-        targets.darwin.currentHostDefaults."com.apple.ImageCapture" = {
-          disableHotPlug = true;
-        };
-
-        nixLink = {
-          enable = true;
-          liveBase = "${hostFacts.homeDir}/Development/yoshintame";
-          defaults = {
-            link = {
-              relink = true;
-              create = true;
-              force = true;
-            };
-            clean = {
-              recursive = true;
-            };
-          };
-          clean = [
-            "~/.dotfiles"
-            "~/.config"
-          ];
-
-          links."~/.config/packages" = "hosts/lasthaze-mbp/packages";
-        };
+    users.${hostFacts.username} = _: {
+      my.resticprofile.monitor = edgeFacts.monitor;
+      my.resticprofile.hub = homelabFacts.resticHub;
+      my.mac-metrics = {
+        host = "lasthaze-mbp";
+        inherit (homelabFacts) prometheus;
       };
+      programs.bash.enable = true;
+      programs.bash.historyFile = "${hostFacts.homeDir}/.local/state/bash/history";
+      home.activation.xdgHistoryDirs = {
+        after = [ "writeBoundary" ];
+        before = [ ];
+        data = ''
+          /bin/mkdir -p -m 700 "${hostFacts.homeDir}/.local/state/bash" "${hostFacts.homeDir}/.local/state/less"
+        '';
+      };
+      programs.zsh.enable = true;
+      programs.zsh.envExtra = ''
+        autoload -Uz add-zsh-hook
+        _sync_tz() {
+          local tz
+          tz=$(command git config --get user.timezone 2>/dev/null)
+          if [ -n "$tz" ]; then export TZ=$tz; else unset TZ; fi
+        }
+        add-zsh-hook chpwd _sync_tz
+        _sync_tz
+      '';
+
+      home.sessionPath = hostFacts.sharedPath;
+
+      home.sessionVariables = hostFacts.sharedEnv;
+
+      agentHarness.checkout = hostFacts.sharedEnv.AGENT_HARNESS;
+
+      home.stateVersion = "25.05";
+      home.username = hostFacts.username;
+      home.homeDirectory = hostFacts.homeDir;
+
+      targets.darwin.currentHostDefaults."com.apple.ImageCapture" = {
+        disableHotPlug = true;
+      };
+
+      nixLink = {
+        enable = true;
+        liveBase = "${hostFacts.homeDir}/Development/yoshintame";
+        defaults = {
+          link = {
+            relink = true;
+            create = true;
+            force = true;
+          };
+          clean = {
+            recursive = true;
+          };
+        };
+        clean = [
+          "~/.dotfiles"
+          "~/.config"
+        ];
+
+        links."~/.config/packages" = "hosts/lasthaze-mbp/packages";
+      };
+    };
   };
 }

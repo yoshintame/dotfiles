@@ -3,10 +3,7 @@
 # This won't be added again if you remove it.
 Include ~/.orbstack/ssh/config
 
-# --- senate: personal overrides first, then hosts from senate@infra
-
-Include /Users/yoshintame/.ssh/senate.conf
-Include /Users/yoshintame/Development/work/senate/senate@infra/ssh/config
+Include /Users/yoshintame/.config/ssh/*.conf
 
 # --- lasthaze
 

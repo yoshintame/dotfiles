@@ -139,24 +139,6 @@
 [include]
     path = ~/.gitconfig.local
 
-[includeIf "gitdir:~/Development/work/sber/"]
-    path = ~/.config/git/config-sber
-
-[includeIf "gitdir:~/Development/work/vtb/repos/"]
-    path = ~/.config/git/config-vtb
-
-[includeIf "gitdir:~/Development/work/vtb/libs/"]
-    path = ~/.config/git/config-vtb
-
-[includeIf "hasconfig:remote.*.url:https://github.com/stainwood/**"]
-    path = ~/.config/git/config-vtb
-
-[includeIf "hasconfig:remote.*.url:git@github.com:stainwood/**"]
-    path = ~/.config/git/config-vtb
-
-[includeIf "hasconfig:remote.*.url:ssh://git@github.com/stainwood/**"]
-    path = ~/.config/git/config-vtb
-
 [alias]
     # used the most by me
     aa          = add --all

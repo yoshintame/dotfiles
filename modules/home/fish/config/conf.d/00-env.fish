@@ -4,12 +4,12 @@ set -gx PATH node_modules/.bin $PATH
 
 set -gx grc_plugin_ignore_execs ls
 
-function __vtb_tz --on-variable PWD
-    set -l tz (command git config --get vtb.tz 2>/dev/null)
+function __sync_tz --on-variable PWD
+    set -l tz (command git config --get user.timezone 2>/dev/null)
     if test -n "$tz"
         set -gx TZ $tz
     else if set -q TZ
         set -e TZ
     end
 end
-__vtb_tz
+__sync_tz

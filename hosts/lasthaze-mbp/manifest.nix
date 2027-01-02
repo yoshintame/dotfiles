@@ -54,6 +54,7 @@
     "keyswitcher"
     "kitty"
     "lazygit"
+    "localias"
     "mac-metrics"
     "mise"
     "npm"

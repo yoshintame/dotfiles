@@ -95,6 +95,7 @@
       ./home/keyswitcher
       ./home/kitty
       ./home/lazygit
+      ./home/localias
       ./home/mac-metrics
       ./home/mise
       ./home/npm

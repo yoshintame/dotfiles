@@ -1,5 +1,6 @@
 remote = "github.com/yoshintame/*"
+sphere = "personal"
 
 [git]
 via = "local"
-allow = ["merge"]
+allow = ["push", "pr", "merge"]

@@ -131,6 +131,12 @@ run = '"{{env.DOTFILES}}/tasks/dot/bootstrap-age-key.sh"'
 description = "Force-reload sops-nix LaunchAgent on darwin and wait for it to decrypt (workaround for Mic92/sops-nix#910)"
 run = '"{{env.DOTFILES}}/tasks/dot/sops-bootstrap.sh"'
 
+["dot:agent-github"]
+description = "Create the agents' commit signing key and store their GitHub tokens encrypted; a second run replaces one value or applies an edited list of owners and exclusions (run it after editing owners.secrets.yaml, then dot:rebuild)"
+dir = "{{env.DOTFILES}}"
+raw = true
+run = '"{{env.DOTFILES}}/tasks/dot/agent-github.sh"'
+
 ["dot:bootstrap-ssh"]
 description = "Wire ~/.ssh/config to 1Password SSH Agent (run once on new machine)"
 run = '"{{env.DOTFILES}}/tasks/dot/bootstrap-ssh.sh"'

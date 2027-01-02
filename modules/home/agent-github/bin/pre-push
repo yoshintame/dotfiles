@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+while read -r _ local_sha ref remote_sha; do
+  [[ $ref =~ ^refs/heads/(main|master)$ && ! $remote_sha =~ ^0+$ ]] || continue
+  if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    echo "agent-github: refusing to delete or force-push $ref" >&2
+    exit 1
+  fi
+done

@@ -1,0 +1,12 @@
+[user]
+	signingkey = ~/.config/agent-github/signing-key
+[gpg "ssh"]
+	program = ssh-keygen
+[commit]
+	gpgsign = true
+[hook "agent-protect-main"]
+	event = pre-push
+	command = ~/.config/agent-github/pre-push
+~{{OWNER_SECTIONS}}
+[include]
+	path = ~/.gitconfig.local

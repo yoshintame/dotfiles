@@ -25,6 +25,7 @@
   home-manager.users.yoshintame.my = myLib.enableList [
     "activitywatch"
     "aerospace"
+    "agent-github"
     "apm"
     "app-state"
     "atuin"

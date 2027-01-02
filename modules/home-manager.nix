@@ -66,6 +66,7 @@
 
       ./home/activitywatch
       ./home/aerospace
+      ./home/agent-github
       ./home/apm
       ./home/app-state
       ./home/atuin

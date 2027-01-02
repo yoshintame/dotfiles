@@ -4,6 +4,7 @@ umask 077
 
 module=modules/home/agent-github
 secrets=$module/secrets.yaml
+signers=modules/home/git/config/allowed_signers
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"; [ ! -t 0 ] || stty echo' EXIT
 export TMPDIR=$tmp
@@ -11,9 +12,16 @@ export TMPDIR=$tmp
 decrypt() { sops decrypt --extract "[\"$1\"]" "$2"; }
 
 accepted() {
-  [[ $1 =~ ^github_pat_[A-Za-z0-9_]+$ ]] || return 1
-  [ "$(printf 'header = "Authorization: Bearer %s"\n' "$1" |
-    curl -sS -o /dev/null -w '%{http_code}' -K - https://api.github.com/user)" = 200 ]
+  [[ $1 =~ ^github_pat_[A-Za-z0-9_]+$ ]] || { echo "This is not a fine-grained token" >&2 && return 1; }
+  case "$(printf 'header = "Authorization: Bearer %s"\n' "$1" |
+    curl -sS -K - 'https://api.github.com/user/repos?visibility=private&per_page=1' |
+    jq -r --arg owner "$2" 'if type != "array" then "invalid" elif . == [] then "unknown"
+      else .[0].owner.login | ascii_downcase == ($owner | ascii_downcase) end')" in
+    true) ;;
+    false) echo "This token belongs to another owner, not $2" >&2 && return 1 ;;
+    unknown) echo "Saved, but the token sees no private repositories, so its owner is not confirmed" >&2 ;;
+    *) echo "GitHub did not accept this token" >&2 && return 1 ;;
+  esac
 }
 
 owners=$(decrypt OWNERS "$module/owners.secrets.yaml")
@@ -46,8 +54,7 @@ while read -r owner permissions <&3; do
   while :; do
     read -rsp "Token (empty to skip): " token
     echo
-    if [ -z "$token" ] || accepted "$token"; then break; fi
-    echo "GitHub did not accept it: paste a valid fine-grained token" >&2
+    if [ -z "$token" ] || accepted "$token" "$owner"; then break; fi
   done
   [ -n "$token" ] || continue
   tokens=$(
@@ -84,6 +91,14 @@ jq -n --rawfile key "$tmp/key" --rawfile tokens <(printf '%s' "$tokens") \
   sops encrypt --filename-override "$secrets" --input-type json --output-type yaml /dev/stdin >"$tmp/secrets.yaml"
 mv "$tmp/secrets.yaml" "$secrets"
 
+public=$(ssh-keygen -y -f "$tmp/key" | cut -d' ' -f1,2)
+awk -v public="$public" '
+  /^#/ || !NF { print; next }
+  { principal = $1 }
+  $NF != "agents" { print }
+  END { print principal, public, "agents" }' "$signers" >"$tmp/signers"
+cat "$tmp/signers" >"$signers"
+
 printf '\nPublic signing key, add it with the type Signing Key at https://github.com/settings/ssh/new:\n'
-ssh-keygen -y -f "$tmp/key"
-printf '\nSaved encrypted to %s. Then commit it and run: mise run dot:rebuild\n' "$secrets"
+printf '%s agents\n' "$public"
+printf '\nSaved the secrets encrypted to %s and the public key to %s.\nThen commit both files and run: mise run dot:rebuild\n' "$secrets" "$signers"

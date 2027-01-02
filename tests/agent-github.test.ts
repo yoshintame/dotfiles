@@ -1,12 +1,15 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test'
+import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 const ROOT = join(import.meta.dir, '..')
 const MODULE = 'modules/home/agent-github'
+const SIGNERS = 'modules/home/git/config/allowed_signers'
 const OWNERS = ['personal contents=write&actions=write', 'work-alpha contents=write', 'work-beta contents=write', 'work-gamma contents=write']
 const TOKENS = { personal: 'github_pat_personal1', alpha: 'github_pat_alpha1', beta: 'github_pat_beta1', rotated: 'github_pat_alpha2' }
+
+setDefaultTimeout(30_000)
 
 let sandbox: string
 let home: string
@@ -24,12 +27,21 @@ beforeAll(() => {
   cpSync(join(ROOT, MODULE), join(repo, MODULE), { recursive: true })
   cpSync(join(ROOT, 'tasks/dot/agent-github.sh'), join(repo, 'tasks/dot/agent-github.sh'))
   rmSync(join(repo, MODULE, 'secrets.yaml'), { force: true })
+  cpSync(join(ROOT, SIGNERS), join(repo, SIGNERS))
 
   for (const tool of ['sops', 'jq', 'awk', 'ssh-keygen', 'cut'])
     write(join(shims, tool), `#!/bin/bash\nprintf '%s\\n' "$*" >> ${sandbox}/argv\nexec ${Bun.which(tool)} "$@"\n`, 0o755)
   write(
     join(shims, 'curl'),
-    `#!/bin/bash\nprintf '%s\\n' "$*" >> ${sandbox}/argv\ngrep -q 'header = "Authorization: Bearer github_pat_[a-z]*[0-9]"' && printf 200 || printf 401\n`,
+    `#!/bin/bash
+printf '%s\\n' "$*" >> ${sandbox}/argv
+case "$(cat)" in
+  *'Bearer github_pat_personal'*) echo '[{"owner":{"login":"Personal"}}]' ;;
+  *'Bearer github_pat_alpha'*) echo '[{"owner":{"login":"work-alpha"}}]' ;;
+  *'Bearer github_pat_beta'*) echo '[]' ;;
+  *) echo '{"message":"Bad credentials"}' ;;
+esac
+`,
     0o755,
   )
   env = {
@@ -58,7 +70,7 @@ beforeAll(() => {
     join(home, 'agent.gitconfig'),
     '[include]\n\tpath = ~/.config/git/config\n[commit]\n\tgpgsign = false\n[tag]\n\tgpgsign = false\n[include]\n\tpath = ~/.config/agent-github/gitconfig\n',
   )
-  first = setup(TOKENS.personal, 'ghp_classic', TOKENS.alpha, TOKENS.beta, '')
+  first = setup(TOKENS.personal, 'ghp_classic', 'github_pat_expired', TOKENS.personal, TOKENS.alpha, TOKENS.beta, '')
 })
 
 afterAll(() => {
@@ -136,7 +148,13 @@ test('the first run stores everything encrypted and shows only links and the pub
     'https://github.com/settings/personal-access-tokens/new?name=agents-personal&target_name=personal&expires_in=365&contents=write&actions=write\n',
   )
   expect(first.out).toMatch(/\nssh-ed25519 \S+( agents)?\n/)
-  expect(first.err).toContain('GitHub did not accept it')
+  expect(first.err.split('\n').filter((line) => line && !line.startsWith('Token'))).toEqual([
+    'This is not a fine-grained token',
+    'GitHub did not accept this token',
+    'This token belongs to another owner, not work-alpha',
+    'Saved, but the token sees no private repositories, so its owner is not confirmed',
+  ])
+  expect(first.out).toContain(`${MODULE}/secrets.yaml and the public key to ${SIGNERS}.`)
   const file = readFileSync(join(repo, MODULE, 'secrets.yaml'), 'utf8')
   const everything = [first.out, first.err, file, readFileSync(join(sandbox, 'argv'), 'utf8')].join('\n')
   expect(everything).not.toMatch(/github_pat_[a-z]|ghp_|BEGIN OPENSSH/)
@@ -178,6 +196,14 @@ test('with the rendered file covered owners use HTTPS with their token and the w
     })
 })
 
+test('Git recognises the agent signature through allowed_signers', () => {
+  const path = clone(https('personal'))
+  git(path, 'commit', '-q', '--allow-empty', '-m', 'test')
+  const verify = git(path, '-c', `gpg.ssh.allowedSignersFile=${join(repo, SIGNERS)}`, 'log', '-1', '--format=%G? %GS %ae')
+  const [status, signer, author] = verify.out.split(' ')
+  expect({ status, same: signer === author }).toEqual({ status: 'G', same: true })
+})
+
 test('the helper only reads, and the Keychain helper does not see the tokens', () => {
   rmSync(join(sandbox, 'keychain'), { force: true })
   const tokens = join(home, '.config/agent-github/tokens')
@@ -217,7 +243,12 @@ test('a second run replaces only the chosen value', () => {
   expect(rotated.SIGNING_KEY).toBe(before.SIGNING_KEY!)
   expect(rotated.TOKENS!.trim().split('\n').sort()).toEqual([`personal ${TOKENS.personal}`, `work-alpha ${TOKENS.rotated}`, `work-beta ${TOKENS.beta}`])
 
+  const signers = () => readFileSync(join(repo, SIGNERS), 'utf8').trimEnd().split('\n')
+  const previous = signers()
   expect(setup('1').code).toBe(0)
+  expect(signers().slice(0, -1)).toEqual(previous.slice(0, -1))
+  expect(signers().at(-1)).not.toBe(previous.at(-1)!)
+  expect(signers().filter((line) => line.endsWith(' agents'))).toHaveLength(1)
   const renewed = secrets()
   expect(renewed.SIGNING_KEY).not.toBe(before.SIGNING_KEY!)
   expect(renewed.TOKENS).toBe(rotated.TOKENS!)

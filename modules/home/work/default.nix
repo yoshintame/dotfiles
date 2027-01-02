@@ -35,6 +35,10 @@ myLib.mkModule config "work" {
       "~/.config/agent-harness/projects/work-alpha-docs.toml" = ./agent-rules/alpha-docs.toml.tmpl;
       "~/.config/agent-harness/projects/work-alpha.toml" = ./agent-rules/alpha.toml.tmpl;
     })
+    (renderFrom ./agent-spheres/secrets.yaml {
+      "~/.config/agent-harness/spheres/work-alpha.md" = ./agent-spheres/alpha.md.tmpl;
+      "~/.config/agent-harness/spheres/work-beta.md" = ./agent-spheres/beta.md.tmpl;
+    })
     { "~/.config/ssh/10-work.conf".mode = "0600"; }
   ];
 }

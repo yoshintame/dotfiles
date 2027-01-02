@@ -79,7 +79,7 @@
     };
 
     agent-harness = {
-      url = "github:yoshintame/agent-harness/e6f4f0de6d85c8817b52f63c8c1b664d5db412a5";
+      url = "github:yoshintame/agent-harness/589c01627ce6199a8848a3f49a4fa4ab342744d0";
       inputs.nix-link.follows = "nix-link";
     };
 

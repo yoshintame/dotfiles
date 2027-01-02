@@ -5,6 +5,12 @@
   ...
 }:
 myLib.mkModule config "npm" {
+  stencil.files."~/.config/npm/npmrc" = {
+    template = ./config/npmrc.tmpl;
+    sopsFile = ./secrets.yaml;
+    mode = "0600";
+  };
+
   programs.fish.shellAbbrs = lib.mkIf config.programs.fish.enable {
     np = "npm";
     npi = "npm install";

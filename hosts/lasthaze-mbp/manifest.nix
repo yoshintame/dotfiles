@@ -23,6 +23,7 @@
   ];
 
   home-manager.users.yoshintame.my = myLib.enableList [
+    "activitywatch"
     "aerospace"
     "apm"
     "app-state"

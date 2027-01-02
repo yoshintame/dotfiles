@@ -1,8 +1,4 @@
 { flakeRoot, ... }:
-let
-  username = "yoshintame";
-  homeDir = "/home/${username}";
-in
 {
   imports = [ ./manifest.nix ];
 
@@ -24,30 +20,8 @@ in
     };
   };
 
-  home-manager.users.${username} = {
-    programs.bash.enable = true;
-
-    home.stateVersion = "25.05";
-    home.username = username;
-    home.homeDirectory = homeDir;
-    home.sessionVariables.DOTFILES = flakeRoot;
-
-    nixLink = {
-      enable = true;
-      defaults = {
-        link = {
-          relink = true;
-          create = true;
-          force = true;
-        };
-        clean = {
-          recursive = true;
-        };
-      };
-      clean = [
-        "~/.dotfiles"
-        "~/.config"
-      ];
-    };
+  home-manager.users.yoshintame.home = {
+    stateVersion = "25.05";
+    sessionVariables.DOTFILES = flakeRoot;
   };
 }

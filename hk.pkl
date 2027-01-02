@@ -7,6 +7,8 @@ local generated =
     "modules/home/bat/config/theme/**",
     "modules/home/resticprofile/config/repo.key.tmpl",
     "modules/home/vscode/dump/**",
+    "modules/home/warp/config/keybindings.yaml",
+    "modules/home/warp/config/settings.toml",
     "modules/home/warp/config/workflows/**",
     "modules/windows/windows-terminal/config/settings.json",
     "os/windows/packages/**",

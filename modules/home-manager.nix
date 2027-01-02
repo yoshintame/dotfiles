@@ -27,6 +27,16 @@
           hammerspoon-config.pinned = inputs.hammerspoon-config;
         };
       }
+      (
+        { lib, ... }:
+        {
+          programs.bash.enable = lib.mkDefault true;
+          nixLink = {
+            enable = lib.mkDefault true;
+            defaults.link.force = lib.mkDefault true;
+          };
+        }
+      )
       inputs.sops-nix.homeManagerModules.sops
       inputs.nix-stencil.homeManagerModules.default
       (
@@ -102,6 +112,7 @@
       ./home/serena
       ./home/session-naming
       ./home/session-reaper
+      ./home/shell
       ./home/ssh
       ./home/starship
       ./home/tig
@@ -110,8 +121,8 @@
       ./home/vscode
       ./home/warp
       ./home/wezterm
+      ./home/work
       ./home/worktrunk
-      ./home/yabai
       ./home/yazi
       ./home/zed
       ./home/zoxide

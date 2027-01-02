@@ -11,6 +11,13 @@ let
   };
 in
 myLib.mkModule config "session-env" {
+  environment.variables = hostFacts.sharedEnv;
+
+  home-manager.users.${hostFacts.username}.home = {
+    sessionPath = hostFacts.sharedPath;
+    sessionVariables = hostFacts.sharedEnv;
+  };
+
   launchd.user.envVariables = fullEnv;
 
   launchd.user.agents.session-env = {

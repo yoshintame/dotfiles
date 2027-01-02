@@ -27,6 +27,27 @@
           hammerspoon-config.pinned = inputs.hammerspoon-config;
         };
       }
+      (
+        { lib, ... }:
+        {
+          programs.bash.enable = lib.mkDefault true;
+          nixLink = {
+            enable = lib.mkDefault true;
+            defaults = {
+              link = {
+                relink = lib.mkDefault true;
+                create = lib.mkDefault true;
+                force = lib.mkDefault true;
+              };
+              clean.recursive = lib.mkDefault true;
+            };
+            clean = lib.mkDefault [
+              "~/.dotfiles"
+              "~/.config"
+            ];
+          };
+        }
+      )
       inputs.sops-nix.homeManagerModules.sops
       inputs.nix-stencil.homeManagerModules.default
       (
@@ -102,6 +123,7 @@
       ./home/serena
       ./home/session-naming
       ./home/session-reaper
+      ./home/shell
       ./home/ssh
       ./home/starship
       ./home/tig

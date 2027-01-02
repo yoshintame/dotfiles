@@ -4,10 +4,6 @@
   homelabFacts,
   ...
 }:
-let
-  username = "yoshintame";
-  homeDir = "/home/${username}";
-in
 {
   imports = [
     ./hardware-configuration.nix
@@ -92,29 +88,5 @@ in
     powersync.enable = true;
   };
 
-  home-manager.users.${username} = {
-    programs.bash.enable = true;
-
-    home.stateVersion = "25.05";
-    home.username = username;
-    home.homeDirectory = homeDir;
-
-    nixLink = {
-      enable = true;
-      defaults = {
-        link = {
-          relink = true;
-          create = true;
-          force = true;
-        };
-        clean = {
-          recursive = true;
-        };
-      };
-      clean = [
-        "~/.dotfiles"
-        "~/.config"
-      ];
-    };
-  };
+  home-manager.users.yoshintame.home.stateVersion = "25.05";
 }

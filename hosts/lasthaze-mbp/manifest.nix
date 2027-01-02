@@ -5,6 +5,10 @@
     "homebrew"
     "session-env"
     "home-dns"
+    "nix"
+    "login-shell"
+    "power"
+    "users"
   ];
 
   agentHarness = myLib.enableList [
@@ -67,6 +71,7 @@
     "serena"
     "session-naming"
     "session-reaper"
+    "shell"
     "ssh"
     "starship"
     "tig"

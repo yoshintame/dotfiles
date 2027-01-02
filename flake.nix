@@ -124,6 +124,10 @@
           ./modules/darwin/homebrew
           ./modules/darwin/session-env
           ./modules/darwin/home-dns
+          ./modules/darwin/nix
+          ./modules/darwin/login-shell
+          ./modules/darwin/power
+          ./modules/darwin/users
         ];
         nixos = [
           inputs.nixos-wsl.nixosModules.default

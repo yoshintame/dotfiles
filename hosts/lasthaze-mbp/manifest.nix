@@ -80,6 +80,7 @@
     "vscode"
     "warp"
     "wezterm"
+    "work"
     "worktrunk"
     "yazi"
     "zed"

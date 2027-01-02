@@ -132,6 +132,7 @@
       ./home/vscode
       ./home/warp
       ./home/wezterm
+      ./home/work
       ./home/worktrunk
       ./home/yabai
       ./home/yazi

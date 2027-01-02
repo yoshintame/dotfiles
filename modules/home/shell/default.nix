@@ -14,7 +14,6 @@ myLib.mkModule config "shell" (
       programs.fish.shellInit = builtins.readFile ./sync-tz.fish;
     }
     (lib.mkIf pkgs.stdenv.isDarwin {
-      programs.bash.enable = true;
       programs.bash.historyFile = "${stateHome}/bash/history";
 
       home.activation.xdgHistoryDirs = {

@@ -33,18 +33,7 @@
           programs.bash.enable = lib.mkDefault true;
           nixLink = {
             enable = lib.mkDefault true;
-            defaults = {
-              link = {
-                relink = lib.mkDefault true;
-                create = lib.mkDefault true;
-                force = lib.mkDefault true;
-              };
-              clean.recursive = lib.mkDefault true;
-            };
-            clean = lib.mkDefault [
-              "~/.dotfiles"
-              "~/.config"
-            ];
+            defaults.link.force = lib.mkDefault true;
           };
         }
       )

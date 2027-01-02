@@ -1,4 +1,6 @@
 remote = "github.com/yoshintame/{hammerspoon,karabiner}-config"
+sphere = "personal"
 
 [git]
 via = "local"
+allow = ["push", "pr"]

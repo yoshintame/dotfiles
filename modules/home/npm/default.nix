@@ -5,11 +5,9 @@
   ...
 }:
 myLib.mkModule config "npm" {
-  stencil.files."~/.config/npm/npmrc" = {
-    template = ./config/npmrc.tmpl;
-    sopsFile = ./secrets.yaml;
-    mode = "0600";
-  };
+  home.activation.npmrc = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run install -D -m 0600 ${./config/npmrc} "$HOME/.config/npm/npmrc"
+  '';
 
   programs.fish.shellAbbrs = lib.mkIf config.programs.fish.enable {
     np = "npm";

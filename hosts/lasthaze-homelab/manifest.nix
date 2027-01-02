@@ -21,6 +21,7 @@
     "lazygit"
     "mise"
     "nvim"
+    "shell"
     "starship"
     "tmux"
     "yazi"

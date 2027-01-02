@@ -31,6 +31,7 @@ let
     SSH_AUTH_SOCK = "${homeDir}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock";
   };
   sharedPath = [
+    "${sharedEnv.AGENT_HARNESS}/shared/bin"
     "/run/current-system/sw/bin"
     "/etc/profiles/per-user/${username}/bin"
     "${homeDir}/.nix-profile/bin"

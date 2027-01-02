@@ -6,6 +6,9 @@
   myLib,
   ...
 }:
+let
+  renderFrom = sopsFile: lib.mapAttrs (_: template: { inherit template sopsFile; });
+in
 myLib.mkModule config "work" {
   sops.package = lib.mkIf config.stencil.enable (
     pkgs.writeShellApplication {
@@ -21,19 +24,17 @@ myLib.mkModule config "work" {
   );
 
   stencil.files = lib.mkMerge [
-    (lib.mapAttrs
-      (_: template: {
-        inherit template;
-        sopsFile = ./secrets.yaml;
-      })
-      {
-        "~/.gitconfig.local" = ./config/gitconfig.local.tmpl;
-        "~/.config/git-profiles/work-1" = ./config/git-profile-1.tmpl;
-        "~/.config/git-profiles/work-2" = ./config/git-profile-2.tmpl;
-        "~/.config/ssh/10-work.conf" = ./config/ssh-hosts.conf.tmpl;
-        "~/.config/agent-harness/work-contacts.md" = ./config/contacts.md.tmpl;
-      }
-    )
+    (renderFrom ./secrets.yaml {
+      "~/.gitconfig.local" = ./config/gitconfig.local.tmpl;
+      "~/.config/git-profiles/work-1" = ./config/git-profile-1.tmpl;
+      "~/.config/git-profiles/work-2" = ./config/git-profile-2.tmpl;
+      "~/.config/ssh/10-work.conf" = ./config/ssh-hosts.conf.tmpl;
+      "~/.config/agent-harness/work-contacts.md" = ./config/contacts.md.tmpl;
+    })
+    (renderFrom ./agent-rules/secrets.yaml {
+      "~/.config/agent-harness/projects/work-alpha-docs.toml" = ./agent-rules/alpha-docs.toml.tmpl;
+      "~/.config/agent-harness/projects/work-alpha.toml" = ./agent-rules/alpha.toml.tmpl;
+    })
     { "~/.config/ssh/10-work.conf".mode = "0600"; }
   ];
 }

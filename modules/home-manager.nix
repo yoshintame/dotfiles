@@ -64,6 +64,7 @@
         }
       )
 
+      ./home/activitywatch
       ./home/aerospace
       ./home/apm
       ./home/app-state

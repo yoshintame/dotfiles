@@ -7,17 +7,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1798879926,
-        "narHash": "sha256-/yyyQFYBs0THNjCFjOrQgFni8yIwX4Kng3pHNEKvd4w=",
+        "lastModified": 1798892285,
+        "narHash": "sha256-CHfPKEE/Fj7cIHrnjCIdgeiVVDY54ysA6GI52n5zDjk=",
         "owner": "yoshintame",
         "repo": "agent-harness",
-        "rev": "e6f4f0de6d85c8817b52f63c8c1b664d5db412a5",
+        "rev": "589c01627ce6199a8848a3f49a4fa4ab342744d0",
         "type": "github"
       },
       "original": {
         "owner": "yoshintame",
         "repo": "agent-harness",
-        "rev": "e6f4f0de6d85c8817b52f63c8c1b664d5db412a5",
+        "rev": "589c01627ce6199a8848a3f49a4fa4ab342744d0",
         "type": "github"
       }
     },

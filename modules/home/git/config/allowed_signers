@@ -18,4 +18,4 @@ m.ivanov0427@gmail.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQCxHaQG1mQY85vXQXvZO
 # Yoshintame PC — signing key of the PC device
 m.ivanov0427@gmail.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ3UID33NRkmZdaNzjvY3M/A7UPkba8PYDqK8P4+Sa4k
 
-# agents — signing key of the coding agents, the line below is written by dot:agent-github
+# agents — signing keys of the coding agents, the lines below are written by dot:agent-github

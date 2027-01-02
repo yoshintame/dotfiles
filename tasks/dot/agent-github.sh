@@ -30,10 +30,11 @@ tokens=
 choice=all
 if [ -f "$secrets" ]; then
   decrypt SIGNING_KEY "$secrets" >"$tmp/key"
-  tokens=$(decrypt TOKENS "$secrets")
+  tokens=$(decrypt TOKENS "$secrets" |
+    awk 'NR == FNR { listed[$1]; next } NF == 2 && $1 in listed' <(printf '%s\n' "$owners") -)
   choice=
-  PS3="Replace which value? "
-  select choice in "signing key" $(printf '%s\n' "$owners" | cut -d' ' -f1); do
+  PS3="Replace or apply what? "
+  select choice in "signing key" $(printf '%s\n' "$owners" | cut -d' ' -f1) "only the owners and exclusions"; do
     [ -z "$choice" ] || break
   done
   [ -n "$choice" ] || exit 1
@@ -67,14 +68,14 @@ sections() {
   printf '%s\n' "$tokens" "$excluded" | awk -v bare="$1" '
     function rewrite(to, path) {
       printf "[url \"%s\"]\n", to path
-      for (i = split("git@github.com: ssh://git@github.com/ https://github.com/", from, " "); i; i--)
+      for (i = split("git@github.com: ssh://git@github.com/ https://github.com/ gh:", from, " "); i; i--)
         printf "\tinsteadOf = %s\n\tpushInsteadOf = %s\n", from[i] path, from[i] path
     }
     bare && NF == 1 { rewrite("git@github.com:", $1) }
     bare || !NF { next }
     NF == 1 {
       rewrite("git@github.com:", $1 ".git")
-      printf "[includeIf \"hasconfig:remote.*.url:git@github.com:%s\"]\n\tpath = ~/.config/agent-github/excluded\n", $1
+      printf "[includeIf \"hasconfig:remote.*.url:*:%s\"]\n\tpath = ~/.config/agent-github/excluded\n", $1
       printf "[includeIf \"hasconfig:remote.*.url:*//*github.com/%s\"]\n\tpath = ~/.config/agent-github/excluded\n", $1
       next
     }
@@ -85,19 +86,15 @@ sections() {
     }'
 }
 
-jq -n --rawfile key "$tmp/key" --rawfile tokens <(printf '%s' "$tokens") \
-  --rawfile excluded <(printf '%s' "$excluded") --rawfile owners <(sections '') --rawfile bare <(sections 1) \
-  '{SIGNING_KEY: $key, TOKENS: $tokens, EXCLUDED: $excluded, OWNER_SECTIONS: $owners, EXCLUDED_SECTIONS: $bare}' |
+jq -n --rawfile key "$tmp/key" --rawfile tokens <(printf '%s\n' "$tokens" "$excluded") \
+  --rawfile owners <(echo && sections '') --rawfile bare <(echo && sections 1) \
+  '{SIGNING_KEY: $key, TOKENS: $tokens, OWNER_SECTIONS: $owners, EXCLUDED_SECTIONS: $bare}' |
   sops encrypt --filename-override "$secrets" --input-type json --output-type yaml /dev/stdin >"$tmp/secrets.yaml"
 mv "$tmp/secrets.yaml" "$secrets"
 
 public=$(ssh-keygen -y -f "$tmp/key" | cut -d' ' -f1,2)
-awk -v public="$public" '
-  /^#/ || !NF { print; next }
-  { principal = $1 }
-  $NF != "agents" { print }
-  END { print principal, public, "agents" }' "$signers" >"$tmp/signers"
-cat "$tmp/signers" >"$signers"
+grep -qF "$public" "$signers" ||
+  printf '%s %s agents\n' "$(awk 'NF && !/^#/ { print $1; exit }' "$signers")" "$public" >>"$signers"
 
 printf '\nPublic signing key, add it with the type Signing Key at https://github.com/settings/ssh/new:\n'
 printf '%s agents\n' "$public"

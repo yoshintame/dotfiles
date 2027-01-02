@@ -9,7 +9,7 @@ const SIGNERS = 'modules/home/git/config/allowed_signers'
 const OWNERS = ['personal contents=write&actions=write', 'work-alpha contents=write', 'work-beta contents=write', 'work-gamma contents=write']
 const TOKENS = { personal: 'github_pat_personal1', alpha: 'github_pat_alpha1', beta: 'github_pat_beta1', rotated: 'github_pat_alpha2' }
 
-setDefaultTimeout(30_000)
+setDefaultTimeout(180_000)
 
 let sandbox: string
 let home: string
@@ -88,9 +88,9 @@ function run(command: string[], input = '', cwd = repo) {
   return { code: exitCode, out: stdout.toString(), err: stderr.toString() }
 }
 
-function exclude(repositories: string): void {
+function exclude(repositories: string, listed = OWNERS): void {
   const owners = `${MODULE}/owners.secrets.yaml`
-  const plain = JSON.stringify({ OWNERS: `${OWNERS.join('\n')}\n`, EXCLUDED: repositories })
+  const plain = JSON.stringify({ OWNERS: `${listed.join('\n')}\n`, EXCLUDED: repositories })
   write(join(repo, owners), run(['sops', 'encrypt', '--filename-override', owners, '--input-type', 'json', '--output-type', 'yaml', '/dev/stdin'], plain).out)
 }
 
@@ -111,6 +111,35 @@ function render(): void {
   for (const name of ['credential-helper', 'pre-push']) cpSync(join(repo, MODULE, 'bin', name), join(home, '.config/agent-github', name))
 }
 
+function evaluate() {
+  const expression = `
+    let
+      flake = builtins.getFlake "git+file://${ROOT}";
+      inherit (flake.inputs) nixpkgs home-manager sops-nix nix-stencil nix-link;
+      home = home-manager.lib.homeManagerConfiguration {
+        pkgs = nixpkgs.legacyPackages.\${builtins.currentSystem};
+        extraSpecialArgs.myLib = import ${ROOT}/lib { inherit (nixpkgs) lib; };
+        modules = [
+          sops-nix.homeManagerModules.sops
+          nix-stencil.homeManagerModules.default
+          nix-link.homeManagerModules.default
+          ${join(repo, MODULE)}
+          {
+            home = { username = "test"; homeDirectory = "${home}"; stateVersion = "25.05"; };
+            my.agent-github.enable = true;
+            stencil.enable = true;
+            sops.age.keyFile = "${join(sandbox, 'age.txt')}";
+            nixLink.roots.dotfiles.live = "${repo}";
+          }
+        ];
+      };
+    in
+    assert builtins.length (builtins.attrNames home.config.stencil.files) == 4;
+    home.activationPackage.drvPath`
+  const { code, out, err } = run(['nix', 'eval', '--impure', '--raw', '--expr', expression])
+  return { code, out, failed: err.match(/^ *- .*/gm) }
+}
+
 function git(cwd: string, ...args: string[]) {
   const { code, out, err } = run(['git', '-C', cwd, ...args])
   return { code, out: out.trim(), err: err.trim() }
@@ -124,7 +153,7 @@ function clone(url: string): string {
 }
 
 function state(owner: string) {
-  const urls = [`git@github.com:${owner}/app.git`, `ssh://git@github.com/${owner}/app.git`, `https://github.com/${owner}/app.git`]
+  const urls = [`git@github.com:${owner}/app.git`, `ssh://git@github.com/${owner}/app.git`, `https://github.com/${owner}/app.git`, `gh:${owner}/app.git`]
   const paths = urls.map(clone)
   const [path] = paths as [string]
   const answer = run(['git', '-C', path, 'credential', 'fill'], `url=https://github.com/${owner}/app.git\n\n`).out.match(/password=(.*)/)?.[1]
@@ -160,15 +189,27 @@ test('the first run stores everything encrypted and shows only links and the pub
   expect(everything).not.toMatch(/github_pat_[a-z]|ghp_|BEGIN OPENSSH/)
   expect(file).not.toMatch(/personal|work-/)
   expect(readdirSync(env.TMPDIR!)).toEqual([])
-  expect(Object.keys(secrets())).toEqual(['SIGNING_KEY', 'TOKENS', 'EXCLUDED', 'OWNER_SECTIONS', 'EXCLUDED_SECTIONS'])
+  expect(Object.keys(secrets())).toEqual(['SIGNING_KEY', 'TOKENS', 'OWNER_SECTIONS', 'EXCLUDED_SECTIONS'])
+})
+
+test('Home Manager accepts the file when the exclusion list is empty, and when no token is given', () => {
+  expect(evaluate()).toEqual({ code: 0, out: expect.stringMatching(/^\/nix\/store\/.*drv$/), failed: null })
+  const file = join(repo, MODULE, 'secrets.yaml')
+  const signers = readFileSync(join(repo, SIGNERS))
+  const saved = readFileSync(file)
+  rmSync(file)
+  expect(setup('', '', '', '').code).toBe(0)
+  expect(evaluate()).toEqual({ code: 0, out: expect.stringMatching(/^\/nix\/store\/.*drv$/), failed: null })
+  writeFileSync(file, saved)
+  writeFileSync(join(repo, SIGNERS), signers)
 })
 
 test('without the rendered file agents keep the SSH push address and do not sign', () => {
   expect(existsSync(join(home, '.config/agent-github'))).toBe(false)
   for (const owner of ['personal', 'work-alpha', 'work-beta', 'work-gamma', 'stranger'])
     expect(state(owner)).toEqual({
-      fetch: [https(owner), sshUrl(owner), https(owner)],
-      push: [ssh(owner), sshUrl(owner), ssh(owner)],
+      fetch: [https(owner), sshUrl(owner), https(owner), ssh(owner)],
+      push: [ssh(owner), sshUrl(owner), ssh(owner), ssh(owner)],
       answer: 'keychain',
       signed: false,
       work: owner === 'work-beta',
@@ -180,16 +221,16 @@ test('with the rendered file covered owners use HTTPS with their token and the w
   const tokens = { personal: TOKENS.personal, 'work-alpha': TOKENS.alpha, 'work-beta': TOKENS.beta }
   for (const [owner, answer] of Object.entries(tokens))
     expect(state(owner)).toEqual({
-      fetch: [https(owner), https(owner), https(owner)],
-      push: [https(owner), https(owner), https(owner)],
+      fetch: Array(4).fill(https(owner)),
+      push: Array(4).fill(https(owner)),
       answer,
       signed: owner !== 'work-beta',
       work: owner === 'work-beta',
     })
   for (const owner of ['work-gamma', 'stranger', 'personal-other'])
     expect(state(owner)).toEqual({
-      fetch: [https(owner), sshUrl(owner), https(owner)],
-      push: [ssh(owner), sshUrl(owner), ssh(owner)],
+      fetch: [https(owner), sshUrl(owner), https(owner), ssh(owner)],
+      push: [ssh(owner), sshUrl(owner), ssh(owner), ssh(owner)],
       answer: 'keychain',
       signed: true,
       work: false,
@@ -202,6 +243,13 @@ test('Git recognises the agent signature through allowed_signers', () => {
   const verify = git(path, '-c', `gpg.ssh.allowedSignersFile=${join(repo, SIGNERS)}`, 'log', '-1', '--format=%G? %GS %ae')
   const [status, signer, author] = verify.out.split(' ')
   expect({ status, same: signer === author }).toEqual({ status: 'G', same: true })
+})
+
+test('a plain tag stays lightweight and needs no message', () => {
+  const path = clone(https('personal'))
+  git(path, 'commit', '-q', '--allow-empty', '-m', 'test')
+  expect(git(path, 'tag', 'v1')).toEqual({ code: 0, out: '', err: '' })
+  expect(git(path, 'cat-file', '-t', 'v1').out).toBe('commit')
 })
 
 test('the helper only reads, and the Keychain helper does not see the tokens', () => {
@@ -236,19 +284,22 @@ test('pre-push refuses a forced or deleted main and keeps the hooks of the repos
   expect(readFileSync(join(sandbox, 'repo-hook'), 'utf8')).toContain('ran')
 })
 
+const tokens = (values: Record<string, string>) => values.TOKENS!.trim().split('\n').sort()
+
 test('a second run replaces only the chosen value', () => {
   const before = secrets()
   expect(setup('3', TOKENS.rotated).code).toBe(0)
   const rotated = secrets()
   expect(rotated.SIGNING_KEY).toBe(before.SIGNING_KEY!)
-  expect(rotated.TOKENS!.trim().split('\n').sort()).toEqual([`personal ${TOKENS.personal}`, `work-alpha ${TOKENS.rotated}`, `work-beta ${TOKENS.beta}`])
+  expect(tokens(rotated)).toEqual([`personal ${TOKENS.personal}`, `work-alpha ${TOKENS.rotated}`, `work-beta ${TOKENS.beta}`])
 
   const signers = () => readFileSync(join(repo, SIGNERS), 'utf8').trimEnd().split('\n')
   const previous = signers()
+  expect(previous.filter((line) => line.endsWith(' agents'))).toHaveLength(1)
   expect(setup('1').code).toBe(0)
-  expect(signers().slice(0, -1)).toEqual(previous.slice(0, -1))
+  expect(signers().slice(0, -1)).toEqual(previous)
+  expect(signers().at(-1)).toMatch(/ agents$/)
   expect(signers().at(-1)).not.toBe(previous.at(-1)!)
-  expect(signers().filter((line) => line.endsWith(' agents'))).toHaveLength(1)
   const renewed = secrets()
   expect(renewed.SIGNING_KEY).not.toBe(before.SIGNING_KEY!)
   expect(renewed.TOKENS).toBe(rotated.TOKENS!)
@@ -258,26 +309,43 @@ test('a second run replaces only the chosen value', () => {
 })
 
 test('an excluded repository keeps SSH in every address form and gets no token, its neighbours are covered', () => {
+  const before = secrets()
   exclude('work-alpha/live\n')
-  expect(setup('3', '').code).toBe(0)
+  expect(setup('6').code).toBe(0)
+  const applied = secrets()
+  expect(applied.SIGNING_KEY).toBe(before.SIGNING_KEY!)
+  expect(tokens(applied)).toEqual([...tokens(before), 'work-alpha/live'].sort())
+  expect(evaluate()).toEqual({ code: 0, out: expect.stringMatching(/^\/nix\/store\/.*drv$/), failed: null })
   render()
   const urls = (name: string) =>
-    ['git@github.com:', 'ssh://git@github.com/', 'https://github.com/'].map((form) => {
+    ['git@github.com:', 'ssh://git@github.com/', 'https://github.com/', 'gh:'].map((form) => {
       const path = clone(`${form}work-alpha/${name}`)
       return [git(path, 'remote', 'get-url', 'origin').out, git(path, 'remote', 'get-url', '--push', 'origin').out]
     })
-  for (const name of ['live', 'live.git']) expect(urls(name)).toEqual(Array(3).fill(Array(2).fill(`git@github.com:work-alpha/${name}`)))
+  for (const name of ['live', 'live.git']) expect(urls(name)).toEqual(Array(4).fill(Array(2).fill(`git@github.com:work-alpha/${name}`)))
   for (const name of ['live-docs', 'live-docs.git', 'app'])
-    expect(urls(name)).toEqual(Array(3).fill(Array(2).fill(`https://github.com/work-alpha/${name}`)))
+    expect(urls(name)).toEqual(Array(4).fill(Array(2).fill(`https://github.com/work-alpha/${name}`)))
 
   const helper = join(home, '.config/agent-github/credential-helper')
   for (const path of ['work-alpha/live', 'Work-Alpha/live.git', 'work-alpha/live/pull/1'])
     expect(run([helper, 'get'], `path=${path}\n`)).toEqual({
       code: 1,
       out: 'quit=1\n',
-      err: 'agent-github: work-alpha/live is excluded from the GitHub tokens, use git over SSH\n',
+      err: 'agent-github: work-alpha/live is excluded from the GitHub tokens, use git@github.com:work-alpha/live.git\n',
     })
   expect(run([helper, 'get'], 'path=work-alpha/live-docs.git\n').out).toBe(`username=x-access-token\npassword=${TOKENS.rotated}\n`)
+})
+
+test('applying the list drops the token of an owner who is no longer there, and lifts an exclusion', () => {
+  const before = secrets()
+  const signers = readFileSync(join(repo, SIGNERS), 'utf8')
+  exclude('', OWNERS.slice(0, 2))
+  expect(setup('4').code).toBe(0)
+  expect(readFileSync(join(repo, SIGNERS), 'utf8')).toBe(signers)
+  const applied = secrets()
+  expect(applied.SIGNING_KEY).toBe(before.SIGNING_KEY!)
+  expect(tokens(applied)).toEqual([`personal ${TOKENS.personal}`, `work-alpha ${TOKENS.rotated}`])
+  expect(`${applied.OWNER_SECTIONS}${applied.EXCLUDED_SECTIONS}`).not.toMatch(/work-beta|live/)
 })
 
 test('an interrupted run changes nothing', () => {
